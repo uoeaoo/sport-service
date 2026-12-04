@@ -79,6 +79,8 @@ export class AppConfigService {
       retentionDays: this.config.get<number>('audit.retentionDays') ?? 365,
       consentRetentionDays: this.config.get<number>('audit.consentRetentionDays') ?? 1095,
       policyVersion: this.config.get<string>('audit.policyVersion') ?? '1.0',
+      cleanupTimezone: this.config.get<string>('audit.cleanupTimezone') ?? 'Europe/Stockholm',
+      cleanupEnabled: this.config.get<boolean>('audit.cleanupEnabled') ?? true,
     };
   }
 

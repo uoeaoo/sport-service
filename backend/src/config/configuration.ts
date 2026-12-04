@@ -32,6 +32,10 @@ export interface AppConfiguration {
     consentRetentionDays: number;
     /** Версия политики обработки ПДн, фиксируется в момент согласия. */
     policyVersion: string;
+    /** Часовой пояс, в котором полночь считается моментом запуска очистки. */
+    cleanupTimezone: string;
+    /** Можно временно выключить планировщик (например, на время миграций). */
+    cleanupEnabled: boolean;
   };
   uploadsDir: string;
   uploadsPublicPrefix: string;
@@ -98,6 +102,8 @@ export default (): AppConfiguration => {
       retentionDays: int(process.env.AUDIT_RETENTION_DAYS, 365),
       consentRetentionDays: int(process.env.CONSENT_RETENTION_DAYS, 1095),
       policyVersion: process.env.PRIVACY_POLICY_VERSION ?? '1.0',
+      cleanupTimezone: process.env.AUDIT_CLEANUP_TIMEZONE ?? 'Europe/Stockholm',
+      cleanupEnabled: bool(process.env.AUDIT_CLEANUP_ENABLED, true),
     },
     uploadsDir: process.env.UPLOADS_DIR ?? 'uploads',
     uploadsPublicPrefix: process.env.UPLOADS_PUBLIC_PREFIX ?? '/uploads',

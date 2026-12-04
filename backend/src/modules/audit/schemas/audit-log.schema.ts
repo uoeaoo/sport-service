@@ -63,5 +63,6 @@ export class AuditLog {
 
 export const AuditLogSchema = SchemaFactory.createForClass(AuditLog);
 AuditLogSchema.index({ createdAt: -1 });
-// TTL-индекс: MongoDB сама удаляет записи после expiresAt (проверка раз в ~60 секунд).
-AuditLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+// Обычный индекс для ежедневной очистки (см. AuditCleanupService).
+// Имя отличается от прежнего TTL-индекса expiresAt_1, чтобы не конфликтовать при старте.
+AuditLogSchema.index({ expiresAt: 1 }, { name: 'audit_expires_at' });

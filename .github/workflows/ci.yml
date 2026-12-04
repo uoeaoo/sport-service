@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    name: Backend (build + unit + smoke)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Сборка
+        run: npm run build
+
+      - name: Юнит-тесты
+        run: npm test
+
+      - name: Кэш бинарника MongoDB для smoke-тестов
+        uses: actions/cache@v4
+        with:
+          path: backend/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}
+
+      - name: Сквозной smoke-тест (in-memory MongoDB)
+        run: npm run test:smoke
+
+  admin:
+    name: Admin (check + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Проверка типов (svelte-check + tsc)
+        run: npm run check
+
+      - name: Сборка
+        run: npm run build

@@ -1,0 +1,22 @@
+{
+  "name": "shop-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shop platform: NestJS backend + Svelte admin panel + storefront",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix admin install",
+    "prebuild": "npm run test:backend",
+    "build": "npm run build:backend && npm run build:admin",
+    "build:backend": "npm --prefix backend run build",
+    "build:admin": "npm --prefix admin run build",
+    "dev:backend": "npm --prefix backend run start:dev",
+    "dev:admin": "npm --prefix admin run dev",
+    "test": "npm run test:backend",
+    "test:backend": "npm --prefix backend run test",
+    "test:smoke": "npm --prefix backend run test:smoke",
+    "check:admin": "npm --prefix admin run check",
+    "db:check": "npm --prefix backend run db:check",
+    "verify": "npm run build && npm run check:admin && npm run test:smoke",
+    "lint:backend": "npm --prefix backend run lint"
+  }
+}

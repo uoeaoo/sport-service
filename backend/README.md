@@ -1,0 +1,147 @@
+# Backend — NestJS + MongoDB
+
+Модульный NestJS-бэкенд магазина: авторизация персонала и клиентов, каталог,
+заказы, контент, почта и журнал действий.
+
+## Запуск
+
+```bash
+cd backend
+cp .env.example .env       # заполните MONGO_URI
+npm install
+npm run start:dev          # http://localhost:3000/api/v1
+```
+
+Swagger: `http://localhost:3000/docs`.
+
+## Скрипты
+
+| Скрипт | Что делает |
+| --- | --- |
+| `npm run start:dev` | Запуск с watch |
+| `npm run build` | Сборка в `dist/` |
+| `npm run test` | Юнит-тесты (jest) |
+| `npm run test:smoke` | Сквозной тест на in-memory MongoDB (нужен `npm run build`) |
+| `npm run db:check` | Проверка подключения к MongoDB из `.env` |
+| `npm run lint` | ESLint с автофиксом |
+
+### Smoke-тест на своей базе
+
+```bash
+SMOKE_MONGO_URI="mongodb+srv://user:pass@cluster/shop_smoke" \
+SMOKE_DROP_DB=1 npm run test:smoke
+```
+
+Без `SMOKE_MONGO_URI` поднимается in-memory MongoDB. С ним тест идёт на указанной
+базе, а `SMOKE_DROP_DB=1` удаляет её после прогона — используйте **отдельную тестовую
+базу**, не рабочую.
+
+## Переменные окружения
+
+Полный список — в [.env.example](.env.example). Ключевые:
+
+| Переменная | Назначение |
+| --- | --- |
+| `MONGO_URI` | Строка подключения MongoDB (`mongodb+srv://...` для Atlas) |
+| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | Секреты подписи токенов (обязательны в production) |
+| `ADMIN_LOGIN` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` | Главный администратор, создаётся при первом старте, если админов нет |
+| `SMTP_*`, `MAIL_FROM`, `OWNER_EMAIL` | Почта; без `SMTP_HOST` письма идут в лог |
+| `CORS_ORIGINS` | Список origin через запятую |
+| `FRONTEND_URL` | База для ссылки восстановления пароля |
+| `UPLOADS_DIR` / `UPLOADS_PUBLIC_PREFIX` | Куда складывать файлы и по какому пути отдавать |
+
+## Модули
+
+```
+src/
+├── config/            типизированный конфиг + валидация env
+├── common/            guards, декораторы, фильтр ошибок, утилиты (деньги, slug, пароли)
+├── infra/mail/        nodemailer + шаблоны писем
+└── modules/
+    ├── auth/          JWT, коды на почту, сброс пароля, сессии
+    ├── users/         персонал, клиенты, права, карты лояльности
+    ├── catalog/       категории, подкатегории, товары, загрузка изображений
+    ├── orders/        методы доставки/оплаты, заказы и статусы
+    ├── content/       статьи и рекламные акции
+    ├── audit/         журнал действий
+    └── health/        /health
+```
+
+## Роли и права
+
+- `ADMIN` — полный доступ, создаёт сотрудников и настраивает их права.
+- `STAFF` — доступ строго по кодам прав (`products.read`, `products.write`,
+  `products.delete`, `categories.read/write`, `orders.read/write`,
+  `customers.read/write`, `content.read/write`, `methods.read/write`,
+  `users.read/write`, `audit.read`).
+- `CUSTOMER` — только витрина: профиль, свои заказы.
+
+`GET /api/v1/users/permissions` отдаёт справочник прав для чекбоксов в админке.
+
+## Основные эндпоинты
+
+Префикс `/api/v1`. Полное описание — в Swagger.
+
+**Авторизация**
+
+| Метод | Путь | Доступ |
+| --- | --- | --- |
+| POST | `/auth/staff/login` | публично |
+| POST | `/auth/customer/register` | публично |
+| POST | `/auth/customer/register/verify` | публично |
+| POST | `/auth/customer/login` | публично |
+| POST | `/auth/customer/code/request` | публично |
+| POST | `/auth/customer/code/login` | публично |
+| POST | `/auth/password/forgot` | публично |
+| POST | `/auth/password/reset` | публично |
+| POST | `/auth/refresh` | публично (refresh-токен) |
+| POST | `/auth/logout` | публично (refresh-токен) |
+| GET | `/auth/me` | JWT |
+
+**Каталог**
+
+| Метод | Путь | Доступ |
+| --- | --- | --- |
+| GET | `/catalog/categories` | публично |
+| GET | `/catalog/products` | публично (только активные) |
+| GET | `/catalog/products/:idOrSlug` | публично |
+| GET | `/catalog/articles`, `/catalog/articles/:slug`, `/catalog/promotions` | публично |
+| GET/POST/PATCH/DELETE | `/categories`, `/categories/:id/subcategories`, `/subcategories/:id` | права каталога |
+| GET/POST/PATCH/DELETE | `/products` | права каталога |
+| POST | `/uploads` | любой сотрудник, multipart `file` (до 5 МБ) |
+
+**Заказы и настройки**
+
+| Метод | Путь | Доступ |
+| --- | --- | --- |
+| GET | `/delivery-methods`, `/payment-methods` | публично (активные) |
+| GET | `/delivery-methods/all`, `/payment-methods/all` | `methods.read` |
+| POST/PATCH/DELETE | `/delivery-methods`, `/payment-methods` | `methods.write` |
+| POST | `/orders` | CUSTOMER |
+| GET | `/orders/my`, `/orders/my/:id` | CUSTOMER |
+| GET | `/orders`, `/orders/:id` | `orders.read` |
+| PATCH | `/orders/:id/status`, `/orders/:id/payment-status` | `orders.write` |
+
+**Контент и журнал**
+
+| Метод | Путь | Доступ |
+| --- | --- | --- |
+| GET/POST/PATCH/DELETE | `/articles`, `/promotions` | `content.read/write` |
+| GET | `/audit-logs` | `audit.read` |
+| GET | `/users`, `/customers` | `users.read` / `customers.read` |
+
+## Заказ: расчёт и статусы
+
+- Цена фиксируется в момент заказа (снимок названия и цены в `order.items`).
+- Скидка товара и скидка по карте лояльности применяются на сервере.
+- Стоимость доставки берётся из метода доставки; самовывоз — 0.
+- Склад списывается атомарно (`stock >= quantity`), при отмене — возвращается.
+- Переходы статусов: `PLACED → ACCEPTED → ASSEMBLED → SHIPPED → COMPLETED`,
+  отмена разрешена до `SHIPPED`, `SHIPPED` недоступен для самовывоза.
+
+## Что дальше (не входит в текущий этап)
+
+- Rate limiting (`@nestjs/throttler`) и helmet.
+- Хранение загруженных файлов в S3-совместимом хранилище.
+- Интеграция платежей и расчёт доставки через внешнее API.
+- e2e-тесты на реальном Atlas-кластере в CI.

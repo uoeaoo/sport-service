@@ -1,0 +1,391 @@
+/**
+ * Smoke-тест API на in-memory MongoDB.
+ * Поднимает mongodb-memory-server, запускает собранный backend (dist/main.js)
+ * и проходит основной сценарий: админ -> каталог -> клиент -> заказ.
+ *
+ * Запуск: npm run smoke (после npm run build)
+ */
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { spawn } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const PORT = 3999;
+const BASE = `http://127.0.0.1:${PORT}/api/v1`;
+const results = [];
+
+function step(name) {
+  results.push(name);
+  console.log(`ok - ${name}`);
+}
+
+function expect(condition, message) {
+  if (!condition) throw new Error(`FAIL: ${message}`);
+}
+
+async function api(path, { method = 'GET', body, token } = {}) {
+  const response = await fetch(`${BASE}${path}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+  }
+  return { status: response.status, data };
+}
+
+async function waitForHealth(timeoutMs = 90_000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    try {
+      const { status, data } = await api('/health');
+      if (status === 200) return data;
+    } catch {
+      // backend ещё стартует
+    }
+    await sleep(500);
+  }
+  throw new Error('Backend не поднялся за отведённое время');
+}
+
+async function run() {
+  process.env.MONGOMS_DOWNLOAD_DIR = process.env.MONGOMS_DOWNLOAD_DIR ?? '.cache/mongodb-binaries';
+
+  // SMOKE_MONGO_URI позволяет прогнать сценарий на внешней базе (например, Atlas).
+  // Без него поднимается in-memory MongoDB.
+  const externalUri = process.env.SMOKE_MONGO_URI;
+  const mongo = externalUri ? null : await MongoMemoryServer.create({ instance: { dbName: 'shop' } });
+  const mongoUri = externalUri ?? mongo.getUri('shop');
+  if (externalUri) {
+    console.log(`MongoDB: ${externalUri.replace(/\/\/([^:]+):([^@]+)@/, '//$1:***@')}`);
+  }
+
+  const child = spawn(process.execPath, ['dist/main.js'], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: String(PORT),
+      MONGO_URI: mongoUri,
+      JWT_ACCESS_SECRET: 'smoke-access-secret',
+      JWT_REFRESH_SECRET: 'smoke-refresh-secret',
+      ADMIN_LOGIN: 'admin',
+      ADMIN_PASSWORD: 'admin12345',
+      ADMIN_EMAIL: 'admin@shop.local',
+      SMTP_HOST: '',
+      UPLOADS_DIR: '.tmp-uploads',
+      OWNER_EMAIL: 'owner@shop.local',
+      FRONTEND_URL: 'http://localhost:5174',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  let logs = '';
+  child.stdout.on('data', (chunk) => (logs += chunk.toString()));
+  child.stderr.on('data', (chunk) => (logs += chunk.toString()));
+
+  try {
+    const health = await waitForHealth();
+    expect(health.status === 'ok', 'health status ok');
+    expect(health.db === 'connected', `MongoDB connected (${health.db})`);
+    step('health: приложение и MongoDB доступны');
+
+    // --- Персонал ---------------------------------------------------------
+    const badLogin = await api('/auth/staff/login', {
+      method: 'POST',
+      body: { login: 'admin', password: 'wrong-password' },
+    });
+    expect(badLogin.status === 401, 'неверный пароль даёт 401');
+    step('auth: неверный пароль отклонён');
+
+    const adminLogin = await api('/auth/staff/login', {
+      method: 'POST',
+      body: { login: 'admin', password: 'admin12345' },
+    });
+    expect(adminLogin.status === 200, `вход админа (${adminLogin.status})`);
+    const adminToken = adminLogin.data.accessToken;
+    expect(adminLogin.data.user.role === 'ADMIN', 'роль ADMIN');
+    step('auth: главный администратор создан и вошёл');
+
+    const unauthorized = await api('/products');
+    expect(unauthorized.status === 401, 'без токена 401');
+    step('auth: защищённые роуты закрыты');
+
+    // --- Каталог ----------------------------------------------------------
+    const category = await api('/categories', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'Сумки', description: 'Городские сумки' },
+    });
+    expect(category.status === 201, `категория создана (${category.status})`);
+
+    const subcategory = await api(`/categories/${category.data._id}/subcategories`, {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'Рюкзаки' },
+    });
+    expect(subcategory.status === 201, `подкатегория создана (${subcategory.status})`);
+    step('catalog: категория и подкатегория созданы');
+
+    const product = await api('/products', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        name: 'Кожаный рюкзак',
+        price: 4990,
+        discountPercent: 10,
+        stock: 5,
+        categoryId: category.data._id,
+        subcategoryId: subcategory.data._id,
+        images: ['/uploads/demo.png'],
+      },
+    });
+    expect(product.status === 201, `товар создан (${product.status})`);
+    expect(product.data.price === 4990, 'цена в рублях');
+    expect(product.data.finalPrice === 4491, `цена со скидкой (${product.data.finalPrice})`);
+    step('catalog: товар со скидкой создан');
+
+    const wrongPair = await api('/products', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        name: 'Битая связка',
+        price: 100,
+        stock: 1,
+        categoryId: category.data._id,
+        subcategoryId: '507f1f77bcf86cd799439011',
+      },
+    });
+    expect(wrongPair.status === 400, 'несуществующая подкатегория отклонена');
+    step('catalog: валидация категории/подкатегории работает');
+
+    const publicList = await api('/catalog/products');
+    expect(publicList.status === 200, 'публичный каталог');
+    expect(publicList.data.total === 1, 'публичный каталог отдаёт товар');
+    step('catalog: публичный список доступен без авторизации');
+
+    // --- Клиент -----------------------------------------------------------
+    const register = await api('/auth/customer/register', {
+      method: 'POST',
+      body: {
+        email: 'client@example.com',
+        password: 'ClientPass123',
+        firstName: 'Иван',
+        lastName: 'Иванов',
+        phone: '+79991234567',
+      },
+    });
+    expect(register.status === 201, `регистрация (${register.status})`);
+
+    const codeMatch = [...logs.matchAll(/Код подтверждения: (\d{6})/g)].at(-1);
+    expect(Boolean(codeMatch), 'код подтверждения попал в лог писем');
+    const code = codeMatch[1];
+
+    const wrongCode = await api('/auth/customer/register/verify', {
+      method: 'POST',
+      body: { email: 'client@example.com', code: '000000' },
+    });
+    expect(wrongCode.status === 400, 'неверный код отклонён');
+
+    const verify = await api('/auth/customer/register/verify', {
+      method: 'POST',
+      body: { email: 'client@example.com', code },
+    });
+    expect(verify.status === 200, `подтверждение почты (${verify.status})`);
+    const customerToken = verify.data.accessToken;
+    step('auth: клиент зарегистрирован, код проверен');
+
+    const customerMe = await api('/auth/me', { token: customerToken });
+    expect(customerMe.status === 200 && customerMe.data.email === 'client@example.com', 'профиль клиента');
+    step('auth: /auth/me возвращает клиента');
+
+    // --- Методы и заказ ---------------------------------------------------
+    const delivery = await api('/delivery-methods', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'Курьер по городу', price: 300 },
+    });
+    const payment = await api('/payment-methods', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'Оплата картой' },
+    });
+    expect(delivery.status === 201 && payment.status === 201, 'методы доставки/оплаты созданы');
+    step('orders: методы доставки и оплаты созданы');
+
+    const noAddress = await api('/orders', {
+      method: 'POST',
+      token: customerToken,
+      body: {
+        items: [{ productId: product.data.id, quantity: 1 }],
+        deliveryMethodId: delivery.data._id,
+        paymentMethodId: payment.data._id,
+      },
+    });
+    expect(noAddress.status === 400, 'доставка без адреса отклонена');
+    step('orders: адрес обязателен для доставки');
+
+    const order = await api('/orders', {
+      method: 'POST',
+      token: customerToken,
+      body: {
+        items: [{ productId: product.data.id, quantity: 2 }],
+        deliveryMethodId: delivery.data._id,
+        paymentMethodId: payment.data._id,
+        deliveryAddress: 'Москва, ул. Тестовая, 1',
+        comment: 'Позвонить за час',
+      },
+    });
+    expect(order.status === 201, `заказ создан (${order.status})`);
+    expect(order.data.total === 9282, `итог с учётом скидки и доставки (${order.data.total})`);
+    expect(order.data.status === 'PLACED', 'статус PLACED');
+    step('orders: заказ рассчитан (скидка + доставка)');
+
+    const stockAfterOrder = await api(`/products/${product.data.id}`, { token: adminToken });
+    expect(stockAfterOrder.data.stock === 3, `остаток списан (${stockAfterOrder.data.stock})`);
+    step('orders: склад уменьшился');
+
+    const myOrders = await api('/orders/my', { token: customerToken });
+    expect(myOrders.data.total === 1, 'клиент видит свой заказ');
+    step('orders: /orders/my отдаёт заказ клиента');
+
+    const invalidTransition = await api(`/orders/${order.data.id}/status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { status: 'COMPLETED' },
+    });
+    expect(invalidTransition.status === 400, 'недопустимый переход отклонён');
+    step('orders: машина статусов проверяет переходы');
+
+    const accepted = await api(`/orders/${order.data.id}/status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { status: 'ACCEPTED' },
+    });
+    expect(accepted.status === 200 && accepted.data.status === 'ACCEPTED', 'заказ принят');
+    step('orders: статус изменён на ACCEPTED');
+
+    const secondOrder = await api('/orders', {
+      method: 'POST',
+      token: customerToken,
+      body: {
+        items: [{ productId: product.data.id, quantity: 1 }],
+        deliveryMethodId: delivery.data._id,
+        paymentMethodId: payment.data._id,
+        deliveryAddress: 'Москва, ул. Тестовая, 1',
+      },
+    });
+    const cancelled = await api(`/orders/${secondOrder.data.id}/status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { status: 'CANCELLED' },
+    });
+    expect(cancelled.status === 200, 'заказ отменён');
+    const stockAfterCancel = await api(`/products/${product.data.id}`, { token: adminToken });
+    expect(stockAfterCancel.data.stock === 3, `остаток восстановлен (${stockAfterCancel.data.stock})`);
+    step('orders: отмена возвращает товар на склад');
+
+    // --- Права сотрудника -------------------------------------------------
+    const staff = await api('/users', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        login: 'manager',
+        password: 'ManagerPass123',
+        firstName: 'Пётр',
+        permissions: ['products.read', 'categories.read'],
+      },
+    });
+    expect(staff.status === 201, `сотрудник создан (${staff.status})`);
+
+    const staffLogin = await api('/auth/staff/login', {
+      method: 'POST',
+      body: { login: 'manager', password: 'ManagerPass123' },
+    });
+    expect(staffLogin.status === 200, 'сотрудник вошёл');
+    const staffToken = staffLogin.data.accessToken;
+
+    const staffProducts = await api('/products', { token: staffToken });
+    expect(staffProducts.status === 200, 'сотрудник с products.read видит товары');
+
+    const staffOrders = await api('/orders', { token: staffToken });
+    expect(staffOrders.status === 403, 'сотрудник без orders.read получает 403');
+
+    const staffDelete = await api(`/products/${product.data.id}`, {
+      method: 'DELETE',
+      token: staffToken,
+    });
+    expect(staffDelete.status === 403, 'удаление товара запрещено');
+    step('permissions: права сотрудника ограничивают доступ');
+
+    // --- Контент ----------------------------------------------------------
+    const article = await api('/articles', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        title: 'Как выбрать рюкзак',
+        content: 'Подробный гид по выбору городского рюкзака.',
+        shortDescription: 'Короткий гид',
+        recommendedProductIds: [product.data.id],
+      },
+    });
+    expect(article.status === 201, `статья создана (${article.status})`);
+
+    const publicArticles = await api('/catalog/articles');
+    expect(publicArticles.data.total === 1, 'публичные статьи');
+
+    const now = Date.now();
+    const promotion = await api('/promotions', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        name: 'Скидки на сумки',
+        text: 'На этой неделе скидки на все сумки',
+        startsAt: new Date(now - 60_000).toISOString(),
+        endsAt: new Date(now + 3_600_000).toISOString(),
+        targets: [{ type: 'CATEGORY', refId: category.data._id }],
+      },
+    });
+    expect(promotion.status === 201, `акция создана (${promotion.status})`);
+
+    const publicPromotions = await api('/catalog/promotions');
+    expect(publicPromotions.data.length === 1 && publicPromotions.data[0].status === 'ACTIVE', 'акция активна');
+    step('content: статьи и акции работают');
+
+    // --- Журнал -----------------------------------------------------------
+    const audit = await api('/audit-logs', { token: adminToken });
+    expect(audit.status === 200 && audit.data.total > 0, 'журнал действий заполняется');
+    step('audit: журнал пишет действия');
+
+    console.log(`\nВсе проверки пройдены: ${results.length}`);
+  } finally {
+    child.kill('SIGTERM');
+    if (mongo) {
+      await mongo.stop();
+    } else if (process.env.SMOKE_DROP_DB === '1') {
+      const mongoose = (await import('mongoose')).default;
+      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 20_000 });
+      await mongoose.connection.dropDatabase();
+      await mongoose.disconnect();
+      console.log('Тестовая база удалена (SMOKE_DROP_DB=1)');
+    }
+    if (/error/i.test(logs) && !/0 errors/i.test(logs)) {
+      console.log('\n--- фрагмент логов backend ---');
+      console.log(logs.split('\n').slice(-25).join('\n'));
+    }
+  }
+}
+
+run().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});

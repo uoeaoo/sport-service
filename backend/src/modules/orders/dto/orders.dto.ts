@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
+  Equals,
   IsArray,
   IsBoolean,
   IsIn,
@@ -59,6 +60,14 @@ export class CreateOrderDto {
   @IsString()
   @MaxLength(1000)
   comment?: string;
+
+  @ApiProperty({
+    example: true,
+    description: 'Согласие на обработку персональных данных (обязательно)',
+  })
+  @IsBoolean()
+  @Equals(true, { message: 'Для оформления заказа требуется согласие на обработку персональных данных' })
+  personalDataConsent!: boolean;
 }
 
 export class UpdateOrderStatusDto {

@@ -182,6 +182,7 @@ async function run() {
         firstName: 'Иван',
         lastName: 'Иванов',
         phone: '+79991234567',
+        personalDataConsent: true,
       },
     });
     expect(register.status === 201, `регистрация (${register.status})`);
@@ -206,7 +207,9 @@ async function run() {
 
     const customerMe = await api('/auth/me', { token: customerToken });
     expect(customerMe.status === 200 && customerMe.data.email === 'client@example.com', 'профиль клиента');
-    step('auth: /auth/me возвращает клиента');
+    expect(customerMe.data.personalDataConsent === true, 'согласие на обработку ПДн сохранено');
+    expect(Boolean(customerMe.data.personalDataConsentAt), 'зафиксированы дата и время согласия');
+    step('auth: /auth/me возвращает клиента и согласие ПДн');
 
     // --- Методы и заказ ---------------------------------------------------
     const delivery = await api('/delivery-methods', {
@@ -243,11 +246,13 @@ async function run() {
         paymentMethodId: payment.data._id,
         deliveryAddress: 'Москва, ул. Тестовая, 1',
         comment: 'Позвонить за час',
+        personalDataConsent: true,
       },
     });
     expect(order.status === 201, `заказ создан (${order.status})`);
     expect(order.data.total === 9282, `итог с учётом скидки и доставки (${order.data.total})`);
     expect(order.data.status === 'PLACED', 'статус PLACED');
+    expect(order.data.personalDataConsent === true, 'согласие ПДн зафиксировано в заказе');
     step('orders: заказ рассчитан (скидка + доставка)');
 
     const stockAfterOrder = await api(`/products/${product.data.id}`, { token: adminToken });
@@ -282,6 +287,7 @@ async function run() {
         deliveryMethodId: delivery.data._id,
         paymentMethodId: payment.data._id,
         deliveryAddress: 'Москва, ул. Тестовая, 1',
+        personalDataConsent: true,
       },
     });
     const cancelled = await api(`/orders/${secondOrder.data.id}/status`, {
@@ -364,7 +370,12 @@ async function run() {
     // --- Журнал -----------------------------------------------------------
     const audit = await api('/audit-logs', { token: adminToken });
     expect(audit.status === 200 && audit.data.total > 0, 'журнал действий заполняется');
-    step('audit: журнал пишет действия');
+    expect(audit.data.items.every((item) => Boolean(item.expiresAt)), 'у записей есть срок хранения');
+    expect(audit.data.items.some((item) => item.category === 'CONSENT'), 'согласия пишутся в отдельную категорию');
+    step('audit: журнал пишет действия и срок хранения');
+    const auditConsentOnly = await api('/audit-logs?category=CONSENT', { token: adminToken });
+    expect(auditConsentOnly.data.total >= 2, 'журнал согласий: регистрация и заказ');
+    step('audit: фильтр по категории CONSENT');
 
     console.log(`\nВсе проверки пройдены: ${results.length}`);
   } finally {

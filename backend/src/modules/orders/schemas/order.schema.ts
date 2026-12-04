@@ -98,6 +98,16 @@ export class Order {
   @Prop({ type: String, default: null, maxlength: 1000 })
   comment?: string | null;
 
+  /** Согласие на обработку ПДн в момент оформления заказа. */
+  @Prop({ type: Boolean, default: false })
+  personalDataConsent!: boolean;
+
+  @Prop({ type: Date, default: null })
+  personalDataConsentAt?: Date | null;
+
+  @Prop({ type: String, default: null })
+  personalDataConsentPolicyVersion?: string | null;
+
   @Prop({
     type: String,
     required: true,

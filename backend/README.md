@@ -139,6 +139,31 @@ src/
 - Переходы статусов: `PLACED → ACCEPTED → ASSEMBLED → SHIPPED → COMPLETED`,
   отмена разрешена до `SHIPPED`, `SHIPPED` недоступен для самовывоза.
 
+## Журналы и персональные данные
+
+Журнал действий лежит в MongoDB, коллекция `audit_logs`. У записей есть
+категория и поле `expiresAt`, по которому MongoDB удаляет их автоматически
+(TTL-индекс).
+
+| Категория | Что фиксируем | Срок хранения по умолчанию |
+| --- | --- | --- |
+| `SECURITY` | входы и ошибки входа, регистрация, сброс пароля, изменение/удаление данных, смены статусов заказов | 365 дней (`AUDIT_RETENTION_DAYS`) |
+| `CONSENT` | согласия на обработку ПДн: факт, версия политики, дата/время, IP | 1095 дней — 3 года (`CONSENT_RETENTION_DAYS`) |
+
+Сроки меняются в `.env` без миграций, версия политики — `PRIVACY_POLICY_VERSION`.
+
+Согласия клиента:
+
+- `User.personalDataConsent` + `personalDataConsentAt`, `personalDataConsentIp`,
+  `personalDataConsentPolicyVersion` — когда и с какого IP дано согласие;
+- `Order.personalDataConsent` + `personalDataConsentAt`,
+  `personalDataConsentPolicyVersion` — снимок согласия на момент заказа;
+- регистрация и оформление заказа требуют `personalDataConsent: true`
+  (валидация DTO), факт согласия пишется отдельной записью в журнал.
+
+Записи, созданные до появления TTL, поля `expiresAt` не имеют и автоматически
+не удаляются — при необходимости их можно разово дополнить скриптом.
+
 ## Что дальше (не входит в текущий этап)
 
 - Rate limiting (`@nestjs/throttler`) и helmet.

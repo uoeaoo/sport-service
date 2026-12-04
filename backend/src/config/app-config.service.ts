@@ -74,6 +74,14 @@ export class AppConfigService {
     };
   }
 
+  get audit(): AppConfiguration['audit'] {
+    return {
+      retentionDays: this.config.get<number>('audit.retentionDays') ?? 365,
+      consentRetentionDays: this.config.get<number>('audit.consentRetentionDays') ?? 1095,
+      policyVersion: this.config.get<string>('audit.policyVersion') ?? '1.0',
+    };
+  }
+
   get uploadsDir(): string {
     return this.config.get<string>('uploadsDir') ?? 'uploads';
   }

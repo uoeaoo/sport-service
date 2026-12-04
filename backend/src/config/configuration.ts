@@ -25,6 +25,14 @@ export interface AppConfiguration {
     from: string;
     ownerEmail: string;
   };
+  audit: {
+    /** Срок хранения журналов безопасности ИСПДн, дней. */
+    retentionDays: number;
+    /** Срок хранения согласий на обработку ПДн, дней (по умолчанию 3 года). */
+    consentRetentionDays: number;
+    /** Версия политики обработки ПДн, фиксируется в момент согласия. */
+    policyVersion: string;
+  };
   uploadsDir: string;
   uploadsPublicPrefix: string;
   passwordResetTtlMinutes: number;
@@ -85,6 +93,11 @@ export default (): AppConfiguration => {
       secure: bool(process.env.SMTP_SECURE, false),
       from: process.env.MAIL_FROM ?? 'Shop <no-reply@shop.local>',
       ownerEmail: process.env.OWNER_EMAIL ?? 'owner@shop.local',
+    },
+    audit: {
+      retentionDays: int(process.env.AUDIT_RETENTION_DAYS, 365),
+      consentRetentionDays: int(process.env.CONSENT_RETENTION_DAYS, 1095),
+      policyVersion: process.env.PRIVACY_POLICY_VERSION ?? '1.0',
     },
     uploadsDir: process.env.UPLOADS_DIR ?? 'uploads',
     uploadsPublicPrefix: process.env.UPLOADS_PUBLIC_PREFIX ?? '/uploads',

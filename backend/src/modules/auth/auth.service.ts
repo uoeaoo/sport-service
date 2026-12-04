@@ -11,6 +11,8 @@ import { ROLES } from '../../common/types/auth.types';
 import { hashPassword, verifyPassword } from '../../common/utils/password.util';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
 import { AuditService } from '../audit/audit.service';
+import { AUDIT_CATEGORIES } from '../audit/schemas/audit-log.schema';
+import { AppConfigService } from '../../config/app-config.service';
 import { UsersService } from '../users/users.service';
 import { toUserResponse, displayName, type UserResponse } from '../users/users.mapper';
 import { User, type UserDocument } from '../users/schemas/user.schema';
@@ -40,6 +42,7 @@ export class AuthService {
     private readonly codes: CodesService,
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
+    private readonly config: AppConfigService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -88,6 +91,10 @@ export class AuthService {
     }
 
     const passwordHash = await hashPassword(dto.password);
+    const consentAt = new Date();
+    const policyVersion = this.config.audit.policyVersion;
+    const consentIp = meta.ip ?? null;
+    let userId: string;
 
     if (existing) {
       // Повторная регистрация до подтверждения почты: обновляем данные и шлём новый код.
@@ -97,10 +104,15 @@ export class AuthService {
       existing.middleName = dto.middleName;
       existing.phone = dto.phone;
       existing.deliveryAddress = dto.deliveryAddress;
+      existing.personalDataConsent = dto.personalDataConsent;
+      existing.personalDataConsentAt = consentAt;
+      existing.personalDataConsentIp = consentIp;
+      existing.personalDataConsentPolicyVersion = policyVersion;
       existing.isActive = false;
       await existing.save();
+      userId = existing._id.toString();
     } else {
-      await this.userModel.create({
+      const created = await this.userModel.create({
         role: ROLES.CUSTOMER,
         email,
         passwordHash,
@@ -112,11 +124,31 @@ export class AuthService {
         isActive: false,
         emailVerifiedAt: null,
         loyaltyMember: false,
+        personalDataConsent: dto.personalDataConsent,
+        personalDataConsentAt: consentAt,
+        personalDataConsentIp: consentIp,
+        personalDataConsentPolicyVersion: policyVersion,
       });
+      userId = created._id.toString();
     }
 
     await this.codes.issueEmailCode(email, CODE_PURPOSES.REGISTER);
-    await this.audit.record({ action: 'auth.customer.register', meta: { email }, ...meta });
+    await this.audit.record({
+      action: 'auth.customer.register',
+      category: AUDIT_CATEGORIES.SECURITY,
+      meta: { email },
+      ...meta,
+    });
+    // Отдельная запись согласия: её храним дольше журнала безопасности.
+    await this.audit.record({
+      action: 'consent.personal_data.granted',
+      category: AUDIT_CATEGORIES.CONSENT,
+      entity: 'user',
+      entityId: userId,
+      actor: { id: userId, role: ROLES.CUSTOMER },
+      meta: { granted: true, policyVersion, source: 'registration' },
+      ...meta,
+    });
 
     return { message: 'Код подтверждения отправлен на почту', email };
   }

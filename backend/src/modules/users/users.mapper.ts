@@ -15,6 +15,9 @@ export interface UserResponse {
   loyaltyMember: boolean;
   loyaltyCardNumber: string | null;
   permissions: string[];
+  personalDataConsent: boolean;
+  personalDataConsentAt: Date | null;
+  personalDataConsentPolicyVersion: string | null;
   lastLoginAt: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
@@ -36,6 +39,9 @@ export function toUserResponse(user: UserDocument): UserResponse {
     loyaltyMember: user.loyaltyMember,
     loyaltyCardNumber: user.loyaltyCardNumber ?? null,
     permissions: user.permissions ?? [],
+    personalDataConsent: user.personalDataConsent ?? false,
+    personalDataConsentAt: user.personalDataConsentAt ?? null,
+    personalDataConsentPolicyVersion: user.personalDataConsentPolicyVersion ?? null,
     lastLoginAt: user.lastLoginAt ?? null,
     createdAt: (user as unknown as { createdAt?: Date }).createdAt,
     updatedAt: (user as unknown as { updatedAt?: Date }).updatedAt,

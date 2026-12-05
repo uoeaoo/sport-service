@@ -95,6 +95,7 @@ export class AuditService {
       userId?: string;
       action?: string;
       category?: AuditCategory;
+      userRole?: string;
     },
   ): Promise<PaginatedResult<AuditLogDocument>> {
     const filter: Record<string, unknown> = {};
@@ -103,6 +104,7 @@ export class AuditService {
     }
     if (query.action) filter.action = query.action;
     if (query.category) filter.category = query.category;
+    if (query.userRole) filter.userRole = query.userRole;
 
     const [items, total] = await Promise.all([
       this.auditModel

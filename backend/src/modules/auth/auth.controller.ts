@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
   Req,
 } from '@nestjs/common';
@@ -14,6 +15,10 @@ import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import { requestMeta } from '../../common/utils/request-meta.util';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { PERMISSIONS } from '../../common/constants/permissions';
+import { ROLES } from '../../common/types/auth.types';
 import { AuthService } from './auth.service';
 import {
   CustomerLoginDto,
@@ -125,6 +130,26 @@ export class AuthController {
   @ApiOperation({ summary: 'Отзыв refresh-токена' })
   logout(@Body() dto: RefreshTokenDto) {
     return this.authService.logout(dto.refreshToken);
+  }
+
+  @Post('sessions/:userId/revoke')
+  @Roles(ROLES.ADMIN)
+  @RequirePermissions(PERMISSIONS.USERS_WRITE)
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Завершить все сессии пользователя (только администратор)',
+  })
+  revokeSessions(
+    @Param('userId') userId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.authService.revokeUserSessions(
+      userId,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Get('me')

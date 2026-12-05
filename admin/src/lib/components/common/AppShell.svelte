@@ -3,7 +3,7 @@
   import { auth, authActions } from '../../stores/auth.store';
   import { ui } from '../../stores/ui.store';
   import { navigate, route } from '../../router/router';
-  import Icon from '../ui/Icon.svelte';
+  import Icon from '../base/Icon.svelte';
 
   interface Props {
     title: string;

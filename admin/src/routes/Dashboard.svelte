@@ -1,5 +1,6 @@
 <script lang="ts">
   import { auth } from '../lib/stores/auth.store';
+  import PageHeader from '../lib/components/common/PageHeader.svelte';
 
   const user = $derived($auth.user);
   const role = $derived(user?.role === 'ADMIN' ? 'Администратор' : 'Сотрудник');
@@ -7,10 +8,7 @@
 </script>
 
 <div class="page">
-  <header class="page__head">
-    <h2 class="page__title">Добро пожаловать</h2>
-    <p class="page__subtitle">Панель управления магазином</p>
-  </header>
+  <PageHeader title="Добро пожаловать" subtitle="Панель управления магазином" />
 
   <div class="grid">
     <section class="card">
@@ -52,22 +50,6 @@
     display: flex;
     flex-direction: column;
     gap: $space-lg;
-  }
-
-  .page__head {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .page__title {
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-
-  .page__subtitle {
-    color: $color-text-muted;
   }
 
   .grid {

@@ -1,15 +1,26 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+  import Icon from '../base/Icon.svelte';
+
   interface Props {
     title: string;
+    description?: string;
+    icon?: string;
+    action?: Snippet;
   }
 
-  let { title }: Props = $props();
+  let { title, description = '', icon = 'box', action }: Props = $props();
 </script>
 
 <div class="empty">
-  <span class="empty__mark">S</span>
+  <span class="empty__icon"><Icon name={icon} size={22} /></span>
   <h2 class="empty__title">{title}</h2>
-  <p class="empty__text">Раздел в разработке — появится на следующем этапе.</p>
+  {#if description}
+    <p class="empty__text">{description}</p>
+  {/if}
+  {#if action}
+    <div class="empty__action">{@render action()}</div>
+  {/if}
 </div>
 
 <style lang="scss">
@@ -17,12 +28,12 @@
     @include flex-center;
     flex-direction: column;
     gap: $space-sm;
-    min-height: 60vh;
+    min-height: 55vh;
     padding: $space-xl;
     text-align: center;
   }
 
-  .empty__mark {
+  .empty__icon {
     @include flex-center;
     width: 44px;
     height: 44px;
@@ -30,7 +41,6 @@
     border-radius: $radius-md;
     background: $color-brand;
     color: $color-text-inverse;
-    font-weight: 700;
   }
 
   .empty__title {
@@ -39,6 +49,11 @@
   }
 
   .empty__text {
+    max-width: 420px;
     color: $color-text-muted;
+  }
+
+  .empty__action {
+    margin-top: $space-md;
   }
 </style>

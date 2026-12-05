@@ -1,30 +1,18 @@
 # Admin — Svelte 5 + TypeScript + SCSS + Zustand + Portal
 
-Базовая настройка админ-панели: стек установлен и проверен, структура папок готова
-к наполнению разделами (товары, заказы, клиенты, контент, сотрудники, журнал).
+Панель управления магазином: закрытый доступ, роутинг, базовые компоненты и каркас
+разделов под ТЗ.
 
 ## Стек
 
-| Технология | Версия | Роль |
-| --- | --- | --- |
-| Svelte | 5.x | компоненты, руны (`$state`, `$props`, `$derived`) |
-| TypeScript | 6.x | строгие типы |
-| Vite | 8.x | dev-сервер и сборка |
-| SCSS (sass) | 1.x | токены, миксины, вложенность |
-| Zustand | 5.x (vanilla) | состояние, мост в Svelte store |
-| svelte-portal | 2.x | рендер модалок/тостов вне DOM-дерева |
-
-## Что уже реализовано
-
-- **Закрытый доступ:** без сессии любой маршрут ведёт на страницу логина.
-- **Авторизация:** логин персонала, хранение access/refresh, автопродление токена
-  при 401, выход с отзывом refresh-токена.
-- **Роутинг:** hash-роутер (`#/products`), guard, редиректы.
-- **Layout:** сворачиваемый сайдбар (иконка + текст), активный пункт, хедер
-  с логином и ролью, кнопка выхода.
-- **Дизайн:** чёрно-белая палитра, кнопки «белые с чёрной рамкой → чёрные с белым
-  текстом» на ховере, минималистичные карточки.
-- **Разделы:** каркас навигации под всё ТЗ; страницы пока заглушки, кроме дашборда.
+| Технология | Роль |
+| --- | --- |
+| Svelte 5 | компоненты, руны (`$state`, `$props`, `$derived`) |
+| TypeScript | строгие типы |
+| Vite | dev-сервер и сборка |
+| SCSS | токены, миксины, вложенность |
+| Zustand (vanilla) | состояние + мост в Svelte store |
+| svelte-portal | модалки и тосты вне DOM-дерева |
 
 ## Запуск
 
@@ -51,82 +39,74 @@ Dev-сервер проксирует `/api` и `/uploads` на `http://localhos
 
 ```
 src/
-├── App.svelte                 демо-оболочка: сайдбар, карточки, модалка
-├── main.ts                    точка входа + глобальные стили
+├── App.svelte                 роутинг, guard, boot
+├── routes/
+│   ├── Login.svelte           вход персонала
+│   └── Dashboard.svelte       стартовая страница
 ├── lib/
+│   ├── api/                   fetch-клиент, 401 → refresh, типы контрактов
+│   ├── services/              запросы по доменам (auth, далее — catalog/orders)
+│   ├── router/                hash-роутер и match()
+│   ├── stores/                zustand: auth, ui
 │   ├── components/
-│   │   ├── layout/AppShell.svelte   сайдбар, хедер, контент
-│   │   ├── ui/                      Button, Input, Icon
-│   │   └── portal/Portal.svelte
-│   ├── router/router.ts             hash-роутер и match()
-│   ├── services/auth.service.ts     запросы авторизации
-│   ├── api/
-│   │   ├── client.ts          fetch-обёртка: JSON, query, Bearer, ApiError
-│   │   └── types.ts           типы контрактов backend (AuthUser, Paginated, ...)
-│   ├── components/
-│   │   └── portal/Portal.svelte
-│   ├── stores/
-│   │   ├── create-store.ts    Zustand vanilla -> Svelte readable
-│   │   ├── auth.store.ts      сессия, токены, права
-│   │   └── ui.store.ts        состояние сайдбара
-│   └── styles/
-│       ├── _variables.scss    цвета, отступы, радиусы, брейкпоинты
-│       ├── _mixins.scss       media-up, card, truncate, focus-ring
-│       ├── _abstract.scss     @forward переменных и миксинов
-│       ├── _base.scss         reset и базовая типографика
-│       └── main.scss          глобальная точка входа стилей
+│   │   ├── base/              переиспользуемые примитивы
+│   │   │   ├── Button.svelte       variant/size/loading/href/иконки
+│   │   │   ├── Input.svelte        label/hint/error/prefix/suffix
+│   │   │   ├── Select.svelte       нативный select с теми же состояниями
+│   │   │   ├── Switch.svelte       переключатель (role="switch")
+│   │   │   ├── Table.svelte        generics, колонки, кастомные ячейки
+│   │   │   ├── Modal.svelte        портал, Escape, футер
+│   │   │   ├── Badge.svelte        tone/solid/size
+│   │   │   ├── Icon.svelte         SVG-иконки (14 штук)
+│   │   │   ├── Image.svelte        картинка с fallback и object-fit
+│   │   │   ├── Spinner.svelte
+│   │   │   └── Portal.svelte
+│   │   └── common/            крупные блоки страниц
+│   │       ├── AppShell.svelte     сайдбар + хедер + контент
+│   │       ├── PageHeader.svelte   заголовок страницы + действия
+│   │       └── EmptyState.svelte   пустое состояние / заглушка
+│   └── styles/                токены, миксины, база
 ```
 
-## Zustand + Svelte
+Правило: `base` — примитивы без знания о домене, всё через пропсы;
+`common` — композиции для страниц (сайдбар, заголовки, пустые состояния).
 
-`createAppStore` создаёт zustand-стор и отдаёт `readable`-обёртку:
+## Авторизация
 
-```svelte
-<script lang="ts">
-  import { ui } from '$lib/stores/ui.store'
-</script>
+- Логин персонала через `POST /auth/staff/login`.
+- Access/refresh хранятся в `localStorage` (`shop.admin.session`).
+- При 401 клиент один раз обновляет токен и повторяет запрос.
+- Выход отзывает refresh-токен на бэкенде.
+- Без сессии любой маршрут ведёт на `#/login`.
 
-<button onclick={() => $ui.toggleSidebar()}>
-  {$ui.sidebarCollapsed ? 'Развернуть' : 'Свернуть'}
-</button>
+## Дизайн
+
+Чёрно-белая палитра: фон `#f7f7f7`, поверхности белые, акцент — чёрный.
+Кнопки по умолчанию белые с чёрной рамкой, на ховере — чёрный фон и белый текст.
+Все токены — в `src/lib/styles/_variables.scss`.
+
+## Деплой под /admin
+
+Админка живёт по пути `site.com/admin/`. В сборке базовый путь задаётся
+переменной `VITE_BASE_PATH` (dev всегда из корня):
+
+```bash
+VITE_BASE_PATH=/admin/ npm run build
 ```
 
-Состоянием владеет zustand (легко тестировать и переиспользовать вне Svelte),
-а Svelte подписывается на него через `$ui`.
+Vite подставит `/admin/` в пути к ассетам. Роутер hash-овый, поэтому прямые
+заходы на `site.com/admin/#/orders` работают без rewrite-правил.
 
-## SCSS
+Пример nginx — в [nginx.example.conf](nginx.example.conf): `location /admin/`
+с `alias` на `dist/`, проксирование `/api/` и `/uploads/` на backend.
+Не забудьте `TRUST_PROXY=1` в `.env` бэкенда, чтобы в журналах был IP клиента.
 
-Переменные и миксины подключаются автоматически в каждый `<style lang="scss">`
-через `vite.config.ts` (`css.preprocessorOptions.scss.additionalData`),
-поэтому в компонентах можно сразу писать `$color-brand` и `@include card`.
+Если админка окажется на отдельном домене — задайте полный `VITE_API_URL`
+и добавьте домен в `CORS_ORIGINS` бэкенда.
 
-## Portal
+## Дальше
 
-```svelte
-<Portal>
-  <div class="modal">…</div>
-</Portal>
-```
-
-Содержимое рендерится в `document.body` — так делаются модалки, тултипы и тосты,
-которые не обрезаются родительскими `overflow: hidden`.
-
-## API-клиент
-
-```ts
-import { api } from '$lib/api/client'
-
-const health = await api.get('/health', { auth: false })
-const { items } = await api.get('/products', { query: { page: 1, limit: 20 } })
-```
-
-Токен задаётся через `api.setAccessToken(token)` после логина;
-`VITE_API_URL` управляет базовым адресом (по умолчанию `/api/v1`).
-
-## Дальше по админке
-
-1. Каталог: категории, подкатегории, товары (таблицы, модалки, хлебные крошки).
+1. Каталог: категории, подкатегории, товары (таблицы, модалки, крошки).
 2. Контент: статьи, юр. информация, акции.
 3. Операции: заказы, клиенты, пользователи, логи, методы доставки/оплаты.
 4. Карты лояльности.
-5. Общие компоненты: `Table`, `Modal`, `Toast`, `Badge`.

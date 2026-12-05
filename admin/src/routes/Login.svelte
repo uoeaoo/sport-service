@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Button from '../lib/components/ui/Button.svelte';
-  import Input from '../lib/components/ui/Input.svelte';
+  import Button from '../lib/components/base/Button.svelte';
+  import Input from '../lib/components/base/Input.svelte';
   import { auth, authActions } from '../lib/stores/auth.store';
   import { navigate } from '../lib/router/router';
 

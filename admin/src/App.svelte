@@ -2,10 +2,10 @@
   import { onMount, type Component } from 'svelte';
   import { auth, authActions } from './lib/stores/auth.store';
   import { navigate, route } from './lib/router/router';
-  import AppShell from './lib/components/layout/AppShell.svelte';
+  import AppShell from './lib/components/common/AppShell.svelte';
   import Login from './routes/Login.svelte';
   import Dashboard from './routes/Dashboard.svelte';
-  import Placeholder from './routes/Placeholder.svelte';
+  import EmptyState from './lib/components/common/EmptyState.svelte';
 
   let ready = $state(false);
 
@@ -55,7 +55,11 @@
       {@const Page = current.component}
       <Page />
     {:else}
-      <Placeholder title={current?.title ?? 'Страница не найдена'} />
+      <EmptyState
+        title={current?.title ?? 'Страница не найдена'}
+        description="Раздел в разработке — появится на следующем этапе."
+        icon={current ? 'box' : 'search'}
+      />
     {/if}
   </AppShell>
 {/if}

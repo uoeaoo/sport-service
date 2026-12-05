@@ -15,6 +15,7 @@
     disabled?: boolean;
     required?: boolean;
     size?: 'sm' | 'md';
+    onchange?: (value: string) => void;
   }
 
   let {
@@ -27,6 +28,7 @@
     disabled = false,
     required = false,
     size = 'md',
+    onchange,
   }: Props = $props();
 </script>
 
@@ -45,6 +47,7 @@
     {disabled}
     {required}
     bind:value
+    onchange={(event) => onchange?.((event.currentTarget as HTMLSelectElement).value)}
   >
     {#if placeholder}
       <option value="" disabled>{placeholder}</option>

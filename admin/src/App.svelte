@@ -7,6 +7,9 @@
   import AuthSkeleton from './lib/components/common/AuthSkeleton.svelte';
   import Login from './routes/Login.svelte';
   import Dashboard from './routes/Dashboard.svelte';
+  import ProductsPage from './routes/catalog/ProductsPage.svelte';
+  import CategoriesPage from './routes/catalog/CategoriesPage.svelte';
+  import SubcategoriesPage from './routes/catalog/SubcategoriesPage.svelte';
   import EmptyState from './lib/components/common/EmptyState.svelte';
 
   let ready = $state(false);
@@ -27,9 +30,9 @@
 
   const pages: Record<string, { title: string; component?: Component }> = {
     '/': { title: 'Дашборд', component: Dashboard },
-    '/products': { title: 'Товары' },
-    '/categories': { title: 'Категории' },
-    '/subcategories': { title: 'Подкатегории' },
+    '/products': { title: 'Товары', component: ProductsPage },
+    '/categories': { title: 'Категории', component: CategoriesPage },
+    '/subcategories': { title: 'Подкатегории', component: SubcategoriesPage },
     '/articles': { title: 'Статьи' },
     '/legal': { title: 'Юридическая информация' },
     '/promotions': { title: 'Акции' },

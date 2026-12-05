@@ -36,3 +36,52 @@ export interface ApiHealth {
   uptime: number
   timestamp: string
 }
+
+export interface SubcategoryNode {
+  id: string
+  name: string
+  slug: string
+  sortOrder: number
+  productCount: number
+}
+
+export interface CategoryNode {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  sortOrder: number
+  productCount: number
+  subcategories: SubcategoryNode[]
+}
+
+export type ProductStatus = 'ACTIVE' | 'INACTIVE'
+
+export interface ProductRef {
+  id: string
+  name: string
+  slug: string
+}
+
+export interface Product {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  shortDescription: string | null
+  price: number
+  priceMinor: number
+  finalPrice: number
+  finalPriceMinor: number
+  discountPercent: number | null
+  loyaltyDiscountPercent: number | null
+  stock: number
+  status: ProductStatus
+  images: string[]
+  categoryId: string | null
+  subcategoryId: string | null
+  category: ProductRef | null
+  subcategory: ProductRef | null
+  createdAt?: string
+  updatedAt?: string
+}

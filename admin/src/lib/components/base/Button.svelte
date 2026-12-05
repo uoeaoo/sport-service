@@ -9,6 +9,8 @@
     variant?: Variant;
     size?: Size;
     type?: 'button' | 'submit' | 'reset';
+    /** id формы, к которой привязана кнопка (для submit из футера модалки). */
+    form?: string;
     disabled?: boolean;
     loading?: boolean;
     full?: boolean;
@@ -27,6 +29,7 @@
     variant = 'primary',
     size = 'md',
     type = 'button',
+    form,
     disabled = false,
     loading = false,
     full = false,
@@ -64,6 +67,7 @@
 {:else}
   <button
     {type}
+    {form}
     class={classes}
     disabled={isDisabled}
     {title}

@@ -26,6 +26,7 @@ build/
 .playwright-browsers/
 admin/test-results/
 admin/playwright-report/
+admin/e2e/.auth/
 
 # Пользовательские загрузки
 .tmp-uploads/

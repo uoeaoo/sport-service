@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { ADMIN_LOGIN, login } from './helpers';
 
+// Проверяем именно анонимный сценарий — игнорируем storageState из setup.
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test('неверный пароль показывает ошибку', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Логин').fill(ADMIN_LOGIN);

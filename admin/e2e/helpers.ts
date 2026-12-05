@@ -11,10 +11,18 @@ export function unique(prefix: string): string {
 
 export async function login(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByLabel('Логин').fill(ADMIN_LOGIN);
-  await page.getByLabel('Пароль').fill(ADMIN_PASSWORD);
-  await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page.getByRole('heading', { name: 'Добро пожаловать' })).toBeVisible();
+
+  // Если сессия уже восстановлена из storageState — форма логина не появится.
+  const loginButton = page.getByRole('button', { name: 'Войти' });
+  if (await loginButton.isVisible().catch(() => false)) {
+    await page.getByLabel('Логин').fill(ADMIN_LOGIN);
+    await page.getByLabel('Пароль').fill(ADMIN_PASSWORD);
+    await loginButton.click();
+  }
+
+  await expect(page.getByRole('heading', { name: 'Добро пожаловать' })).toBeVisible({
+    timeout: 20_000,
+  });
 }
 
 let cachedToken: string | null = null;
@@ -25,6 +33,9 @@ export async function apiToken(request: APIRequestContext): Promise<string> {
   const response = await request.post(`${API_URL}/auth/staff/login`, {
     data: { login: ADMIN_LOGIN, password: ADMIN_PASSWORD },
   });
+  if (!response.ok()) {
+    throw new Error(`Login API -> ${response.status()}: ${await response.text()}`);
+  }
   const body = (await response.json()) as { accessToken: string };
   cachedToken = body.accessToken;
   return cachedToken;
@@ -35,6 +46,9 @@ export async function apiGet<T>(request: APIRequestContext, path: string): Promi
   const response = await request.get(`${API_URL}${path}`, {
     headers: { authorization: `Bearer ${token}` },
   });
+  if (!response.ok()) {
+    throw new Error(`GET ${path} -> ${response.status()}: ${await response.text()}`);
+  }
   return (await response.json()) as T;
 }
 

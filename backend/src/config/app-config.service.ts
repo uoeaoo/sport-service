@@ -30,6 +30,10 @@ export class AppConfigService {
     return this.config.get<string[]>('corsOrigins') ?? [];
   }
 
+  get trustProxy(): boolean | number | string {
+    return this.config.get<boolean | number | string>('trustProxy') ?? false;
+  }
+
   get frontendUrl(): string {
     return this.config.get<string>('frontendUrl') ?? 'http://localhost:5174';
   }

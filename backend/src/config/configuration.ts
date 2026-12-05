@@ -3,6 +3,7 @@ export interface AppConfiguration {
   port: number;
   apiPrefix: string;
   corsOrigins: string[];
+  trustProxy: boolean | number | string;
   frontendUrl: string;
   mongoUri: string;
   jwt: {
@@ -53,6 +54,20 @@ const bool = (value: string | undefined, fallback: boolean): boolean => {
   return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase());
 };
 
+/**
+ * trust proxy: false | число хопов | строка (loopback, IP или подсеть).
+ * Нужен, чтобы за nginx/балансировщиком в журналы попадал IP клиента,
+ * а не адрес прокси.
+ */
+export const parseTrustProxy = (value: string | undefined): boolean | number | string => {
+  if (!value) return false;
+  const normalized = value.trim();
+  if (normalized === 'true') return true;
+  if (normalized === 'false') return false;
+  const hops = Number(normalized);
+  return Number.isInteger(hops) ? hops : normalized;
+};
+
 const list = (value: string | undefined): string[] =>
   (value ?? '')
     .split(',')
@@ -72,6 +87,7 @@ export default (): AppConfiguration => {
       process.env.CORS_ORIGINS ??
         'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174',
     ),
+    trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
     frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5174',
     mongoUri: process.env.MONGO_URI ?? 'mongodb://127.0.0.1:27017/shop',
     jwt: {

@@ -22,12 +22,13 @@ function expect(condition, message) {
   if (!condition) throw new Error(`FAIL: ${message}`);
 }
 
-async function api(path, { method = 'GET', body, token } = {}) {
+async function api(path, { method = 'GET', body, token, headers = {} } = {}) {
   const response = await fetch(`${BASE}${path}`, {
     method,
     headers: {
       'content-type': 'application/json',
       ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -82,6 +83,7 @@ async function run() {
       ADMIN_PASSWORD: 'admin12345',
       ADMIN_EMAIL: 'admin@shop.local',
       SMTP_HOST: '',
+      TRUST_PROXY: '1',
       UPLOADS_DIR: '.tmp-uploads',
       OWNER_EMAIL: 'owner@shop.local',
       FRONTEND_URL: 'http://localhost:5174',
@@ -109,6 +111,7 @@ async function run() {
 
     const adminLogin = await api('/auth/staff/login', {
       method: 'POST',
+      headers: { 'x-forwarded-for': '203.0.113.7' },
       body: { login: 'admin', password: 'admin12345' },
     });
     expect(adminLogin.status === 200, `вход админа (${adminLogin.status})`);
@@ -412,6 +415,11 @@ async function run() {
     const auditConsentOnly = await api('/audit-logs?category=CONSENT', { token: adminToken });
     expect(auditConsentOnly.data.total >= 2, 'журнал согласий: регистрация и заказ');
     step('audit: фильтр по категории CONSENT');
+
+    const loginAudit = await api('/audit-logs?action=auth.staff.login', { token: adminToken });
+    const trustedLogin = loginAudit.data.items.find((item) => item.ip === '203.0.113.7');
+    expect(Boolean(trustedLogin), 'IP клиента из X-Forwarded-For');
+    step('audit: trust proxy берёт IP из X-Forwarded-For');
 
     console.log(`\nВсе проверки пройдены: ${results.length}`);
   } finally {

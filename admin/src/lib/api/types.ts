@@ -85,3 +85,61 @@ export interface Product {
   createdAt?: string
   updatedAt?: string
 }
+
+export interface ArticleProductRef {
+  id: string
+  name: string
+  slug: string
+  price: number
+  image: string | null
+}
+
+export interface Article {
+  id: string
+  title: string
+  slug: string
+  content: string
+  shortDescription: string | null
+  coverUrl: string | null
+  isPublished: boolean
+  recommendedProducts: ArticleProductRef[]
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface LegalDocumentListItem {
+  id: string
+  title: string
+  slug: string
+  isVisible: boolean
+  sortOrder: number
+  version: number
+  isConsentDocument: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface LegalDocument extends LegalDocumentListItem {
+  content: string
+}
+
+export type PromotionStatus = 'ACTIVE' | 'UPCOMING' | 'EXPIRED' | 'DISABLED'
+export type PromotionTargetType = 'CATEGORY' | 'SUBCATEGORY' | 'PRODUCT'
+
+export interface PromotionTarget {
+  type: PromotionTargetType
+  refId: string
+}
+
+export interface Promotion {
+  id: string
+  name: string
+  text: string
+  startsAt: string
+  endsAt: string
+  isActive: boolean
+  status: PromotionStatus
+  targets: PromotionTarget[]
+  createdAt?: string
+  updatedAt?: string
+}

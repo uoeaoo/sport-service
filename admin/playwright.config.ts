@@ -31,13 +31,15 @@ export default defineConfig({
       command: 'node ../backend/scripts/e2e-server.mjs',
       url: 'http://127.0.0.1:3000/api/v1/health',
       reuseExistingServer: false,
-      timeout: 180_000,
+      timeout: 300_000,
     },
     {
-      command: 'npm run dev -- --port 5173 --strictPort',
+      // Явно на IPv4: в CI localhost может резолвиться в ::1, и Playwright
+      // не дождётся сервер на 127.0.0.1.
+      command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
       url: 'http://127.0.0.1:5173',
       reuseExistingServer: false,
-      timeout: 120_000,
+      timeout: 300_000,
     },
   ],
 });

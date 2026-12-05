@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import configuration from './config/configuration';
 import { validateEnv } from './config/env.validation';
 import { AppConfigModule } from './config/app-config.module';
@@ -37,6 +38,8 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
       }),
     }),
     ScheduleModule.forRoot(),
+    // Глобальный лимит: 120 запросов в минуту с одного IP; у /auth/* лимиты строже.
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     AppConfigModule,
     MailModule,
     AuditModule,
@@ -49,7 +52,8 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     HealthModule,
   ],
   providers: [
-    // Порядок важен: сначала аутентификация, затем роли и права.
+    // Порядок важен: сначала лимит запросов, затем аутентификация, роли и права.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },

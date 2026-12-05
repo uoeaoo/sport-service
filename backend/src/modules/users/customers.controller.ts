@@ -1,10 +1,10 @@
-import { Body, Controller, Get, Param, Patch, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, Patch, Query, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PERMISSIONS } from '../../common/constants/permissions';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import type { AuthenticatedUser } from '../../common/types/auth.types';
+import { ROLES, type AuthenticatedUser } from '../../common/types/auth.types';
 import { requestMeta } from '../../common/utils/request-meta.util';
 import { UsersService } from './users.service';
 import { toUserResponse } from './users.mapper';
@@ -27,7 +27,10 @@ export class CustomersController {
   @Get(':id')
   @RequirePermissions(PERMISSIONS.CUSTOMERS_READ)
   async getOne(@Param('id') id: string) {
-    return toUserResponse(await this.usersService.findById(id));
+    const user = await this.usersService.findById(id);
+    // Через /customers отдаём только клиентов, не персонал.
+    if (user.role !== ROLES.CUSTOMER) throw new NotFoundException('Клиент не найден');
+    return toUserResponse(user);
   }
 
   @Patch(':id')

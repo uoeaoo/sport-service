@@ -34,6 +34,10 @@ export class AppConfigService {
     return this.config.get<boolean | number | string>('trustProxy') ?? false;
   }
 
+  get swaggerEnabled(): boolean {
+    return this.config.get<boolean>('swaggerEnabled') ?? false;
+  }
+
   get frontendUrl(): string {
     return this.config.get<string>('frontendUrl') ?? 'http://localhost:5174';
   }

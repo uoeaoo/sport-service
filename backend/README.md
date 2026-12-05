@@ -48,6 +48,7 @@ SMOKE_DROP_DB=1 npm run test:smoke
 | `SMTP_*`, `MAIL_FROM`, `OWNER_EMAIL` | Почта; без `SMTP_HOST` письма идут в лог |
 | `CORS_ORIGINS` | Список origin через запятую |
 | `TRUST_PROXY` | Доверие к `X-Forwarded-For`: число хопов, `true/false` или зона; нужен для реального IP в журналах |
+| `SWAGGER_ENABLED` | Показывать `/docs`; по умолчанию выключен в production |
 | `FRONTEND_URL` | База для ссылки восстановления пароля |
 | `UPLOADS_DIR` / `UPLOADS_PUBLIC_PREFIX` | Куда складывать файлы и по какому пути отдавать |
 
@@ -134,6 +135,15 @@ src/
 | GET | `/audit-logs` | `audit.read` |
 | GET | `/users`, `/customers` | `users.read` / `customers.read` |
 
+## Безопасность
+
+- `helmet` — базовые заголовки; `/uploads` отдаётся с `X-Content-Type-Options: nosniff`;
+- rate limiting: 120 запросов/мин с IP, вход — 10/мин, запрос кода и сброс пароля — 3/мин;
+- CORS fail-closed: пустой `CORS_ORIGINS` не разрешает ни один origin;
+- тело запроса до 1 МБ (юридические документы бывают больше 100 КБ);
+- Swagger `/docs` выключается через `SWAGGER_ENABLED` (по умолчанию выключен в production);
+- загрузки: тип определяется по `mimetype`, расширение назначается сервером.
+
 ## Юридическая информация
 
 Раздел «Юридическая информация» — документы с rich-текстом: правила обработки ПДн,
@@ -172,6 +182,7 @@ slug, дата обновления), сам текст — в `/catalog/legal/:
 
 Сроки меняются в `.env` без миграций, версия политики — `PRIVACY_POLICY_VERSION`.
 Очистку можно временно отключить флагом `AUDIT_CLEANUP_ENABLED=false`.
+Срок хранения согласий зафиксирован решением заказчика: 3 года (1095 дней).
 
 Согласия клиента:
 

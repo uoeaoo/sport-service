@@ -4,6 +4,7 @@ export interface AppConfiguration {
   apiPrefix: string;
   corsOrigins: string[];
   trustProxy: boolean | number | string;
+  swaggerEnabled: boolean;
   frontendUrl: string;
   mongoUri: string;
   jwt: {
@@ -88,6 +89,7 @@ export default (): AppConfiguration => {
         'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174',
     ),
     trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+    swaggerEnabled: bool(process.env.SWAGGER_ENABLED, nodeEnv !== 'production'),
     frontendUrl: process.env.FRONTEND_URL ?? 'http://localhost:5174',
     mongoUri: process.env.MONGO_URI ?? 'mongodb://127.0.0.1:27017/shop',
     jwt: {

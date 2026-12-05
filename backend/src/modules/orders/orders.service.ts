@@ -290,7 +290,8 @@ export class OrdersService {
   ): Promise<PaginatedResult<OrderResponse>> {
     const filter: FilterQuery<OrderDocument> = {};
     if (query.customer) filter.customer = new Types.ObjectId(query.customer);
-    if (query.customerId) filter.customer = new Types.ObjectId(query.customerId);
+    if (query.customerId)
+      filter.customer = new Types.ObjectId(query.customerId);
     if (query.status) filter.status = query.status;
     if (query.paymentStatus) filter.paymentStatus = query.paymentStatus;
 

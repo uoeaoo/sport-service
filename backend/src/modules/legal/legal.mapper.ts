@@ -6,6 +6,8 @@ export interface LegalListItem {
   slug: string;
   isVisible: boolean;
   sortOrder: number;
+  version: number;
+  isConsentDocument: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -21,6 +23,8 @@ export function toLegalListItem(doc: LegalDocumentDocument): LegalListItem {
     slug: doc.slug,
     isVisible: doc.isVisible,
     sortOrder: doc.sortOrder,
+    version: doc.version,
+    isConsentDocument: doc.isConsentDocument,
     createdAt: (doc as unknown as { createdAt?: Date }).createdAt,
     updatedAt: (doc as unknown as { updatedAt?: Date }).updatedAt,
   };

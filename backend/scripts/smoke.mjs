@@ -133,6 +133,22 @@ async function run() {
     expect(adminLogin.data.user.role === 'ADMIN', 'роль ADMIN');
     step('auth: главный администратор создан и вошёл');
 
+    const consentDoc = await api('/legal', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        title: 'Правила обработки персональных данных',
+        content: '<p>Правила обработки персональных данных</p>',
+        isConsentDocument: true,
+      },
+    });
+    expect(consentDoc.status === 201, `документ согласия создан (${consentDoc.status})`);
+    expect(
+      consentDoc.data.version === 1 && consentDoc.data.isConsentDocument === true,
+      'документ согласия: версия 1',
+    );
+    step('legal: документ согласия создан (версия 1)');
+
     const unauthorized = await api('/products');
     expect(unauthorized.status === 401, 'без токена 401');
     step('auth: защищённые роуты закрыты');
@@ -226,7 +242,11 @@ async function run() {
     expect(customerMe.status === 200 && customerMe.data.email === 'client@example.com', 'профиль клиента');
     expect(customerMe.data.personalDataConsent === true, 'согласие на обработку ПДн сохранено');
     expect(Boolean(customerMe.data.personalDataConsentAt), 'зафиксированы дата и время согласия');
-    step('auth: /auth/me возвращает клиента и согласие ПДн');
+    expect(
+      customerMe.data.personalDataConsentPolicyVersion === '1',
+      `версия согласия из документа (${customerMe.data.personalDataConsentPolicyVersion})`,
+    );
+    step('auth: /auth/me возвращает клиента и согласие ПДн (версия из документа)');
 
     // --- Методы и заказ ---------------------------------------------------
     const delivery = await api('/delivery-methods', {
@@ -270,6 +290,10 @@ async function run() {
     expect(order.data.total === 9282, `итог с учётом скидки и доставки (${order.data.total})`);
     expect(order.data.status === 'PLACED', 'статус PLACED');
     expect(order.data.personalDataConsent === true, 'согласие ПДн зафиксировано в заказе');
+    expect(
+      order.data.personalDataConsentPolicyVersion === '1',
+      'версия согласия в заказе',
+    );
     step('orders: заказ рассчитан (скидка + доставка)');
 
     const stockAfterOrder = await api(`/products/${product.data.id}`, { token: adminToken });
@@ -295,6 +319,57 @@ async function run() {
     });
     expect(accepted.status === 200 && accepted.data.status === 'ACCEPTED', 'заказ принят');
     step('orders: статус изменён на ACCEPTED');
+
+    const assembled = await api(`/orders/${order.data.id}/status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { status: 'ASSEMBLED' },
+    });
+    expect(assembled.data.status === 'ASSEMBLED', 'заказ собран');
+
+    const earlyComplete = await api(`/orders/${order.data.id}/status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { status: 'COMPLETED' },
+    });
+    expect(earlyComplete.status === 400, 'доставку нельзя завершить до передачи в доставку');
+
+    const shipped = await api(`/orders/${order.data.id}/status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { status: 'SHIPPED' },
+    });
+    expect(shipped.data.status === 'SHIPPED', 'заказ передан в доставку');
+
+    const completed = await api(`/orders/${order.data.id}/status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { status: 'COMPLETED' },
+    });
+    expect(completed.data.status === 'COMPLETED', 'заказ выполнен');
+    step('orders: доставка проходит ASSEMBLED → SHIPPED → COMPLETED');
+
+    const paid = await api(`/orders/${order.data.id}/payment-status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { paymentStatus: 'PAID' },
+    });
+    expect(paid.data.paymentStatus === 'PAID', 'оплата отмечена');
+
+    const paymentRollback = await api(`/orders/${order.data.id}/payment-status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { paymentStatus: 'PENDING' },
+    });
+    expect(paymentRollback.status === 400, 'нельзя откатить оплату в PENDING');
+
+    const refunded = await api(`/orders/${order.data.id}/payment-status`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { paymentStatus: 'REFUNDED' },
+    });
+    expect(refunded.data.paymentStatus === 'REFUNDED', 'возврат оплаты');
+    step('orders: переходы статуса оплаты проверяются');
 
     const secondOrder = await api('/orders', {
       method: 'POST',
@@ -404,9 +479,24 @@ async function run() {
     expect(!legal.data.content.includes('<script'), 'скрипты вырезаны из HTML');
     step('legal: документ создан, HTML очищен');
 
+    const legalV2 = await api(`/legal/${legal.data.id}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { content: '<h2>Политика</h2><p>Новый текст</p>' },
+    });
+    expect(legalV2.data.version === 2, `версия после редакции (${legalV2.data.version})`);
+
+    const legalRenamed = await api(`/legal/${legal.data.id}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { title: 'Политика конфиденциальности (ред.)' },
+    });
+    expect(legalRenamed.data.version === 2, 'смена названия не меняет версию');
+    step('legal: версия +1 при редакции текста');
+
     const legalPublic = await api('/catalog/legal');
-    expect(legalPublic.status === 200 && legalPublic.data.length === 1, 'публичный список документов');
-    expect(legalPublic.data[0].content === undefined, 'в списке нет HTML-содержимого');
+    expect(legalPublic.status === 200 && legalPublic.data.length >= 2, 'публичный список документов');
+    expect(legalPublic.data.every((item) => item.content === undefined), 'в списке нет HTML-содержимого');
 
     const legalPage = await api('/catalog/legal/politika-konfidentsialnosti');
     expect(legalPage.status === 200 && legalPage.data.content.includes('<h2>'), 'страница по slug');
@@ -423,7 +513,8 @@ async function run() {
     expect(hiddenPublic.status === 404, 'скрытый документ недоступен публично');
 
     const legalAdmin = await api('/legal', { token: adminToken });
-    expect(legalAdmin.data[0].isVisible === false, 'админка видит скрытый документ');
+    const hiddenInAdmin = legalAdmin.data.find((item) => item.id === legal.data.id);
+    expect(hiddenInAdmin?.isVisible === false, 'админка видит скрытый документ');
     step('legal: переключатель видимости работает');
 
     const bigLegal = await api('/legal', {

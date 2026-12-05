@@ -39,6 +39,13 @@ export class CreateLegalDocumentDto {
   @IsInt()
   @Min(0)
   sortOrder?: number;
+
+  @ApiPropertyOptional({
+    description: 'Документ, на который ссылается согласие на обработку ПДн (может быть только один)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  isConsentDocument?: boolean;
 }
 
 export class UpdateLegalDocumentDto extends PartialType(CreateLegalDocumentDto) {}

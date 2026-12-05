@@ -19,6 +19,7 @@
   import UsersPage from './routes/operations/UsersPage.svelte';
   import CustomersPage from './routes/operations/CustomersPage.svelte';
   import LogsPage from './routes/operations/LogsPage.svelte';
+  import LoyaltyCardsPage from './routes/operations/LoyaltyCardsPage.svelte';
   import EmptyState from './lib/components/common/EmptyState.svelte';
 
   let ready = $state(false);
@@ -51,7 +52,7 @@
     '/logs': { title: 'Логи', component: LogsPage },
     '/delivery-methods': { title: 'Методы доставки', component: DeliveryMethodsPage },
     '/payment-methods': { title: 'Методы оплаты', component: PaymentMethodsPage },
-    '/loyalty-cards': { title: 'Карты лояльности' },
+    '/loyalty-cards': { title: 'Карты лояльности', component: LoyaltyCardsPage },
   };
 
   const current = $derived(pages[$route] ?? null);

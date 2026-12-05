@@ -18,6 +18,8 @@ export const PERMISSIONS = {
   METHODS_WRITE: 'methods.write',
   USERS_READ: 'users.read',
   USERS_WRITE: 'users.write',
+  LOYALTY_READ: 'loyalty.read',
+  LOYALTY_WRITE: 'loyalty.write',
   AUDIT_READ: 'audit.read',
 } as const;
 

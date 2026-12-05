@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsMongoId,
   IsOptional,
   IsString,
   Matches,
@@ -52,6 +53,11 @@ export class UpdateCustomerDto {
   @MinLength(3)
   @MaxLength(32)
   loyaltyCardNumber?: string;
+
+  @ApiPropertyOptional({ description: 'Карта лояльности из справочника' })
+  @IsOptional()
+  @IsMongoId()
+  loyaltyCardId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

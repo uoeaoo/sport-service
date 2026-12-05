@@ -28,6 +28,7 @@ import { MailService } from '../../infra/mail/mail.service';
 import { AppConfigService } from '../../config/app-config.service';
 import { AUDIT_CATEGORIES } from '../audit/schemas/audit-log.schema';
 import { LegalService } from '../legal/legal.service';
+import { LoyaltyService } from '../loyalty/loyalty.service';
 import { User, type UserDocument } from '../users/schemas/user.schema';
 import { MethodsService } from './methods.service';
 import { toOrderResponse, type OrderResponse } from './orders.mapper';
@@ -86,6 +87,7 @@ export class OrdersService {
     private readonly audit: AuditService,
     private readonly config: AppConfigService,
     private readonly legal: LegalService,
+    private readonly loyalty: LoyaltyService,
   ) {}
 
   async create(
@@ -103,6 +105,15 @@ export class OrdersService {
       dto.deliveryAddress?.trim() || customer.deliveryAddress?.trim() || null;
     if (!delivery.isPickup && !address) {
       throw new BadRequestException('Укажите адрес доставки');
+    }
+
+    // Скидка по карте лояльности клиента (если карта выдана и активна).
+    let cardDiscountPercent = 0;
+    if (customer.loyaltyMember && customer.loyaltyCardId) {
+      const card = await this.loyalty
+        .getById(customer.loyaltyCardId.toString())
+        .catch(() => null);
+      if (card?.isActive) cardDiscountPercent = card.discountPercent;
     }
 
     const merged = new Map<string, number>();
@@ -136,7 +147,11 @@ export class OrdersService {
         );
       }
 
-      const unitMinor = finalPriceMinor(product, customer.loyaltyMember);
+      const unitMinor = finalPriceMinor(
+        product,
+        customer.loyaltyMember,
+        cardDiscountPercent,
+      );
       const baseMinor = product.priceMinor * quantity;
       subtotalMinor += baseMinor;
       discountMinor += baseMinor - unitMinor * quantity;

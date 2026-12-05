@@ -22,4 +22,6 @@ export interface JwtPayload {
   role: Role;
   /** true — refresh-токен, чтобы его нельзя было использовать как access. */
   isRefresh?: boolean;
+  /** Уникальный id токена: два логина в одну секунду не дают одинаковый JWT. */
+  jti?: string;
 }

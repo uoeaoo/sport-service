@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
 import { UsersModule } from '../users/users.module';
+import { LegalModule } from '../legal/legal.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { CodesService } from './codes.service';
@@ -18,6 +19,7 @@ import { RefreshToken, RefreshTokenSchema } from './schemas/refresh-token.schema
 @Module({
   imports: [
     UsersModule,
+    LegalModule,
     PassportModule,
     JwtModule.register({}),
     MongooseModule.forFeature([

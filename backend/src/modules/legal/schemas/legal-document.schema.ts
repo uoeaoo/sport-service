@@ -26,6 +26,14 @@ export class LegalDocument {
 
   @Prop({ type: Number, default: 0 })
   sortOrder!: number;
+
+  /** Редакция: 1 при создании, +1 при каждом изменении текста. */
+  @Prop({ type: Number, default: 1 })
+  version!: number;
+
+  /** Документ, на который ссылается согласие на обработку ПДн. */
+  @Prop({ type: Boolean, default: false })
+  isConsentDocument!: boolean;
 }
 
 export const LegalDocumentSchema = SchemaFactory.createForClass(LegalDocument);

@@ -55,7 +55,17 @@ export class LegalService {
       content: sanitizeLegalHtml(dto.content),
       isVisible: dto.isVisible ?? true,
       sortOrder: dto.sortOrder ?? 0,
+      version: 1,
+      isConsentDocument: dto.isConsentDocument ?? false,
     });
+
+    // Согласие может ссылаться только на один документ.
+    if (created.isConsentDocument) {
+      await this.legalModel.updateMany(
+        { _id: { $ne: created._id } },
+        { $set: { isConsentDocument: false } },
+      );
+    }
 
     await this.audit.record({
       actor,
@@ -78,10 +88,25 @@ export class LegalService {
     const doc = await this.findDocument(id);
 
     if (dto.title !== undefined) doc.title = dto.title.trim();
-    if (dto.content !== undefined) doc.content = sanitizeLegalHtml(dto.content);
+    if (dto.content !== undefined) {
+      const content = sanitizeLegalHtml(dto.content);
+      // Версия = редакция текста: меняется только при изменении содержимого.
+      if (content !== doc.content) {
+        doc.content = content;
+        doc.version = (doc.version ?? 0) + 1;
+      }
+    }
     if (dto.isVisible !== undefined) doc.isVisible = dto.isVisible;
     if (dto.sortOrder !== undefined) doc.sortOrder = dto.sortOrder;
+    if (dto.isConsentDocument !== undefined) doc.isConsentDocument = dto.isConsentDocument;
     await doc.save();
+
+    if (doc.isConsentDocument) {
+      await this.legalModel.updateMany(
+        { _id: { $ne: doc._id } },
+        { $set: { isConsentDocument: false } },
+      );
+    }
 
     await this.audit.record({
       actor,
@@ -106,6 +131,15 @@ export class LegalService {
       meta: { title: doc.title, slug: doc.slug },
       ...meta,
     });
+  }
+
+  /** Документ, на который ссылается согласие на обработку ПДн. */
+  async getConsentDocument(): Promise<{ slug: string; version: number } | null> {
+    const doc = await this.legalModel
+      .findOne({ isConsentDocument: true, isVisible: true })
+      .sort({ updatedAt: -1 })
+      .exec();
+    return doc ? { slug: doc.slug, version: doc.version } : null;
   }
 
   private async findDocument(id: string): Promise<LegalDocumentDocument> {

@@ -50,6 +50,7 @@ export interface OrderResponse {
   deliveryAddress: string | null;
   personalDataConsent: boolean;
   personalDataConsentAt: Date | null;
+  personalDataConsentPolicyVersion: string | null;
   comment: string | null;
   customerId: string;
   customer: {
@@ -95,6 +96,7 @@ export function toOrderResponse(order: OrderDocument): OrderResponse {
     deliveryAddress: order.deliveryAddress ?? null,
     personalDataConsent: order.personalDataConsent ?? false,
     personalDataConsentAt: order.personalDataConsentAt ?? null,
+    personalDataConsentPolicyVersion: order.personalDataConsentPolicyVersion ?? null,
     comment: order.comment ?? null,
     customerId: customer ? customer._id.toString() : order.customer.toString(),
     customer: customer

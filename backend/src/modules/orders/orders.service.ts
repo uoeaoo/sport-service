@@ -17,6 +17,7 @@ import { PRODUCT_STATUSES } from '../catalog/schemas/product.schema';
 import { MailService } from '../../infra/mail/mail.service';
 import { AppConfigService } from '../../config/app-config.service';
 import { AUDIT_CATEGORIES } from '../audit/schemas/audit-log.schema';
+import { LegalService } from '../legal/legal.service';
 import { User, type UserDocument } from '../users/schemas/user.schema';
 import { MethodsService } from './methods.service';
 import { toOrderResponse, type OrderResponse } from './orders.mapper';
@@ -26,6 +27,7 @@ import {
   Order,
   type OrderDocument,
   type OrderStatus,
+  type PaymentStatus,
 } from './schemas/order.schema';
 import type {
   CreateOrderDto,
@@ -40,6 +42,13 @@ const STATUS_FLOW: Record<OrderStatus, OrderStatus[]> = {
   SHIPPED: [ORDER_STATUSES.COMPLETED],
   COMPLETED: [],
   CANCELLED: [],
+};
+
+const PAYMENT_FLOW: Record<PaymentStatus, PaymentStatus[]> = {
+  PENDING: [PAYMENT_STATUSES.PAID, PAYMENT_STATUSES.FAILED],
+  PAID: [PAYMENT_STATUSES.REFUNDED],
+  FAILED: [PAYMENT_STATUSES.PENDING],
+  REFUNDED: [],
 };
 
 const POPULATE = [
@@ -60,6 +69,7 @@ export class OrdersService {
     private readonly mail: MailService,
     private readonly audit: AuditService,
     private readonly config: AppConfigService,
+    private readonly legal: LegalService,
   ) {}
 
   async create(
@@ -119,6 +129,11 @@ export class OrdersService {
     const deliveryCostMinor = delivery.isPickup ? 0 : delivery.priceMinor;
     const totalMinor = subtotalMinor - discountMinor + deliveryCostMinor;
 
+    const consentDocument = await this.legal.getConsentDocument();
+    const policyVersion = consentDocument
+      ? String(consentDocument.version)
+      : this.config.audit.policyVersion;
+
     await this.products.reserveStock(
       orderItems.map((item) => ({ productId: item.product.toString(), quantity: item.quantity })),
     );
@@ -139,7 +154,7 @@ export class OrdersService {
         comment: dto.comment ?? null,
         personalDataConsent: dto.personalDataConsent,
         personalDataConsentAt: new Date(),
-        personalDataConsentPolicyVersion: this.config.audit.policyVersion,
+        personalDataConsentPolicyVersion: policyVersion,
         status: ORDER_STATUSES.PLACED,
         paymentStatus: PAYMENT_STATUSES.PENDING,
         statusHistory: [
@@ -174,7 +189,8 @@ export class OrdersService {
         entityId: order._id.toString(),
         meta: {
           granted: true,
-          policyVersion: this.config.audit.policyVersion,
+          policyVersion,
+          policySlug: consentDocument?.slug ?? null,
           source: 'order',
           orderNumber: order.number,
         },
@@ -196,7 +212,8 @@ export class OrdersService {
           number: order.number,
           totalMinor,
           personalDataConsent: dto.personalDataConsent,
-          policyVersion: this.config.audit.policyVersion,
+          policyVersion,
+          policySlug: consentDocument?.slug ?? null,
         },
         ...meta,
       });
@@ -285,6 +302,13 @@ export class OrdersService {
     if (next === ORDER_STATUSES.SHIPPED && order.deliveryIsPickup) {
       throw new BadRequestException('Заказ оформлен как самовывоз — доставка недоступна');
     }
+    if (
+      next === ORDER_STATUSES.COMPLETED &&
+      !order.deliveryIsPickup &&
+      previousStatus !== ORDER_STATUSES.SHIPPED
+    ) {
+      throw new BadRequestException('Заказ с доставкой можно завершить только после передачи в доставку');
+    }
 
     if (next === ORDER_STATUSES.CANCELLED) {
       const items = (order.items ?? [])
@@ -316,13 +340,19 @@ export class OrdersService {
 
   async updatePaymentStatus(
     id: string,
-    paymentStatus: string,
+    paymentStatus: PaymentStatus,
     actor: AuthenticatedUser,
     meta: RequestMeta,
   ): Promise<OrderResponse> {
     const order = await this.getDocument(id);
     const previous = order.paymentStatus;
-    order.paymentStatus = paymentStatus as OrderDocument['paymentStatus'];
+    const allowed = PAYMENT_FLOW[previous] ?? [];
+    if (!allowed.includes(paymentStatus)) {
+      throw new BadRequestException(
+        `Нельзя сменить статус оплаты с «${previous}» на «${paymentStatus}»`,
+      );
+    }
+    order.paymentStatus = paymentStatus;
     await order.save();
     await order.populate(POPULATE);
 

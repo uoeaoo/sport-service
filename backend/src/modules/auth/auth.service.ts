@@ -13,6 +13,7 @@ import type { RequestMeta } from '../../common/utils/request-meta.util';
 import { AuditService } from '../audit/audit.service';
 import { AUDIT_CATEGORIES } from '../audit/schemas/audit-log.schema';
 import { AppConfigService } from '../../config/app-config.service';
+import { LegalService } from '../legal/legal.service';
 import { UsersService } from '../users/users.service';
 import { toUserResponse, displayName, type UserResponse } from '../users/users.mapper';
 import { User, type UserDocument } from '../users/schemas/user.schema';
@@ -43,6 +44,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly config: AppConfigService,
+    private readonly legal: LegalService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -92,7 +94,11 @@ export class AuthService {
 
     const passwordHash = await hashPassword(dto.password);
     const consentAt = new Date();
-    const policyVersion = this.config.audit.policyVersion;
+    // Версия согласия — редакция юридического документа, если он отмечен как согласие.
+    const consentDocument = await this.legal.getConsentDocument();
+    const policyVersion = consentDocument
+      ? String(consentDocument.version)
+      : this.config.audit.policyVersion;
     const consentIp = meta.ip ?? null;
     let userId: string;
 
@@ -146,7 +152,12 @@ export class AuthService {
       entity: 'user',
       entityId: userId,
       actor: { id: userId, role: ROLES.CUSTOMER },
-      meta: { granted: true, policyVersion, source: 'registration' },
+      meta: {
+        granted: true,
+        policyVersion,
+        policySlug: consentDocument?.slug ?? null,
+        source: 'registration',
+      },
       ...meta,
     });
 

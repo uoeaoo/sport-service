@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { CatalogModule } from '../catalog/catalog.module';
+import { LegalModule } from '../legal/legal.module';
 import { UsersModule } from '../users/users.module';
 import { OrdersController } from './orders.controller';
 import { DeliveryMethodsController, PaymentMethodsController } from './methods.controller';
@@ -19,6 +20,7 @@ import { PaymentMethod, PaymentMethodSchema } from './schemas/payment-method.sch
     ]),
     UsersModule,
     CatalogModule,
+    LegalModule,
   ],
   controllers: [OrdersController, DeliveryMethodsController, PaymentMethodsController],
   providers: [OrdersService, MethodsService],

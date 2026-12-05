@@ -19,8 +19,13 @@ build/
 # Локальные инструменты (git, собранный без root)
 .tools/
 
-# Кэш smoke-тестов (mongodb-memory-server)
+# Кэш smoke/e2e-тестов (mongodb-memory-server)
 .cache/
+
+# Playwright
+.playwright-browsers/
+admin/test-results/
+admin/playwright-report/
 
 # Пользовательские загрузки
 .tmp-uploads/

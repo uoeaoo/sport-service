@@ -17,6 +17,7 @@
     "check:admin": "npm --prefix admin run check",
     "db:check": "npm --prefix backend run db:check",
     "verify": "npm run build && npm run check:admin && npm run test:smoke",
-    "lint:backend": "npm --prefix backend run lint"
+    "lint:backend": "npm --prefix backend run lint",
+    "test:e2e": "npm --prefix backend run build && npm --prefix admin run test:e2e"
   }
 }

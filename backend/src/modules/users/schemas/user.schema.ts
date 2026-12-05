@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
 import { ROLES, type Role } from '../../../common/types/auth.types';
 
 export type UserDocument = HydratedDocument<User>;
@@ -63,6 +63,10 @@ export class User {
 
   @Prop({ type: String, unique: true, sparse: true, trim: true })
   loyaltyCardNumber?: string;
+
+  /** Карта лояльности из справочника (название + скидка). */
+  @Prop({ type: Types.ObjectId, ref: 'LoyaltyCard', default: null })
+  loyaltyCardId?: Types.ObjectId | null;
 
   /** Права сотрудника. У администратора игнорируются — у него полный доступ. */
   @Prop({ type: [String], default: [] })

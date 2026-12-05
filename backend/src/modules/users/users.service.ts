@@ -15,6 +15,7 @@ import type { RequestMeta } from '../../common/utils/request-meta.util';
 import { AuditService } from '../audit/audit.service';
 import { MailService } from '../../infra/mail/mail.service';
 import { AppConfigService } from '../../config/app-config.service';
+import { LoyaltyService } from '../loyalty/loyalty.service';
 import { User, type UserDocument } from './schemas/user.schema';
 import { toUserResponse, displayName, type UserResponse } from './users.mapper';
 import type { CreateStaffDto } from './dto/create-staff.dto';
@@ -34,6 +35,7 @@ export class UsersService {
     private readonly audit: AuditService,
     private readonly mail: MailService,
     private readonly config: AppConfigService,
+    private readonly loyalty: LoyaltyService,
   ) {}
 
   async findByLogin(
@@ -236,6 +238,12 @@ export class UsersService {
     if (dto.deliveryAddress !== undefined)
       user.deliveryAddress = dto.deliveryAddress;
     if (dto.isActive !== undefined) user.isActive = dto.isActive;
+
+    if (dto.loyaltyCardId !== undefined) {
+      const card = await this.loyalty.getById(dto.loyaltyCardId);
+      user.loyaltyCardId = card._id;
+      user.loyaltyMember = true;
+    }
 
     if (dto.loyaltyCardNumber !== undefined) {
       const card = dto.loyaltyCardNumber.trim();

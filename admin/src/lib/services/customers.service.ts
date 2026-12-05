@@ -9,6 +9,7 @@ export interface CustomerPayload {
   deliveryAddress?: string;
   loyaltyMember?: boolean;
   loyaltyCardNumber?: string;
+  loyaltyCardId?: string;
   isActive?: boolean;
 }
 

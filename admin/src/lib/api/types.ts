@@ -217,6 +217,7 @@ export interface StaffUser {
   emailVerifiedAt: string | null
   loyaltyMember: boolean
   loyaltyCardNumber: string | null
+  loyaltyCardId: string | null
   permissions: string[]
   lastLoginAt: string | null
   createdAt?: string
@@ -246,4 +247,12 @@ export interface AuditLogItem {
   userAgent: string | null
   createdAt: string
   expiresAt: string
+}
+
+export interface LoyaltyCard {
+  id: string
+  name: string
+  discountPercent: number
+  isActive: boolean
+  sortOrder: number
 }

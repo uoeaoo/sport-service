@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { CatalogModule } from '../catalog/catalog.module';
 import { LegalModule } from '../legal/legal.module';
+import { LoyaltyModule } from '../loyalty/loyalty.module';
 import { UsersModule } from '../users/users.module';
 import { OrdersController } from './orders.controller';
 import {
@@ -30,6 +31,7 @@ import {
     UsersModule,
     CatalogModule,
     LegalModule,
+    LoyaltyModule,
   ],
   controllers: [
     OrdersController,

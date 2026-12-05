@@ -20,10 +20,12 @@ export function finalPriceMinor(
     loyaltyDiscountPercent?: number | null;
   },
   withLoyalty = false,
+  /** Дополнительная скидка по карте лояльности клиента, %. */
+  extraPercent = 0,
 ): number {
   const discount =
     (product.discountPercent ?? 0) +
-    (withLoyalty ? (product.loyaltyDiscountPercent ?? 0) : 0);
+    (withLoyalty ? (product.loyaltyDiscountPercent ?? 0) + extraPercent : 0);
   const capped = Math.min(Math.max(discount, 0), 100);
   return Math.max(0, Math.round((product.priceMinor * (100 - capped)) / 100));
 }

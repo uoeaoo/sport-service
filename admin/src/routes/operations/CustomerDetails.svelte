@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import Modal from '../../lib/components/base/Modal.svelte';
   import Input from '../../lib/components/base/Input.svelte';
+  import Select from '../../lib/components/base/Select.svelte';
   import Switch from '../../lib/components/base/Switch.svelte';
   import Button from '../../lib/components/base/Button.svelte';
   import Badge from '../../lib/components/base/Badge.svelte';
@@ -9,9 +10,10 @@
   import Alert from '../../lib/components/common/Alert.svelte';
   import { customersService } from '../../lib/services/customers.service';
   import { ordersService } from '../../lib/services/orders.service';
+  import { loyaltyService } from '../../lib/services/loyalty.service';
   import { formatDate, formatPrice } from '../../lib/utils/format';
   import { ORDER_STATUS_LABELS, ORDER_STATUS_TONES } from '../../lib/constants/orders';
-  import type { Order, StaffUser } from '../../lib/api/types';
+  import type { LoyaltyCard, Order, StaffUser } from '../../lib/api/types';
 
   interface Props {
     customer: StaffUser;
@@ -28,6 +30,8 @@
   let deliveryAddress = $state(customer.deliveryAddress ?? '');
   let loyaltyMember = $state(customer.loyaltyMember);
   let loyaltyCardNumber = $state(customer.loyaltyCardNumber ?? '');
+  let loyaltyCardId = $state(customer.loyaltyCardId ?? '');
+  let cards = $state<LoyaltyCard[]>([]);
   let isActive = $state(customer.isActive);
 
   let orders = $state<Order[]>([]);
@@ -54,7 +58,25 @@
     }
   }
 
-  onMount(loadOrders);
+  const cardOptions = $derived([
+    { value: '', label: 'Без карты' },
+    ...cards
+      .filter((card) => card.isActive || card.id === loyaltyCardId)
+      .map((card) => ({ value: card.id, label: `${card.name} — ${card.discountPercent}%` })),
+  ]);
+
+  async function loadCards(): Promise<void> {
+    try {
+      cards = await loyaltyService.list();
+    } catch {
+      // справочник карт не критичен для открытия профиля
+    }
+  }
+
+  onMount(() => {
+    void loadOrders();
+    void loadCards();
+  });
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -74,6 +96,7 @@
         deliveryAddress: deliveryAddress.trim() || undefined,
         loyaltyMember,
         loyaltyCardNumber: loyaltyCardNumber.trim() || undefined,
+        loyaltyCardId: loyaltyCardId || undefined,
         isActive,
       });
       onupdated();
@@ -112,6 +135,14 @@
     <Input label="Адрес доставки" bind:value={deliveryAddress} />
 
     <div class="loyalty">
+      <Select
+        label="Карта из справочника"
+        bind:value={loyaltyCardId}
+        options={cardOptions}
+        onchange={(value) => {
+          if (value) loyaltyMember = true;
+        }}
+      />
       <Switch bind:checked={loyaltyMember} label="Карта лояльности" />
       <Input
         label="Номер карты"

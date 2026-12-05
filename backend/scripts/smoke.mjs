@@ -395,6 +395,42 @@ async function run() {
     expect(stockAfterCancel.data.stock === 3, `остаток восстановлен (${stockAfterCancel.data.stock})`);
     step('orders: отмена возвращает товар на склад');
 
+    // --- Карты лояльности -------------------------------------------------
+    const loyaltyCard = await api('/loyalty-cards', {
+      method: 'POST',
+      token: adminToken,
+      body: { name: 'Серебряная карта', discountPercent: 5 },
+    });
+    expect(loyaltyCard.status === 201, `карта создана (${loyaltyCard.status})`);
+
+    const assigned = await api(`/customers/${customerMe.data.id}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { loyaltyCardId: loyaltyCard.data.id, loyaltyCardNumber: 'TEST-0001' },
+    });
+    expect(assigned.data.loyaltyCardId === loyaltyCard.data.id, 'карта выдана клиенту');
+
+    const cardOrder = await api('/orders', {
+      method: 'POST',
+      token: customerToken,
+      body: {
+        items: [{ productId: product.data.id, quantity: 1 }],
+        deliveryMethodId: delivery.data._id,
+        paymentMethodId: payment.data._id,
+        deliveryAddress: 'Москва, ул. Тестовая, 1',
+        personalDataConsent: true,
+      },
+    });
+    expect(cardOrder.status === 201, `заказ с картой создан (${cardOrder.status})`);
+    expect(cardOrder.data.total === 4541.5, `итог со скидкой карты (${cardOrder.data.total})`);
+
+    const cardDelete = await api(`/loyalty-cards/${loyaltyCard.data.id}`, {
+      method: 'DELETE',
+      token: adminToken,
+    });
+    expect(cardDelete.status === 409, 'выданную карту нельзя удалить');
+    step('loyalty: карта, выдача и скидка в заказе');
+
     // --- Права сотрудника -------------------------------------------------
     const staff = await api('/users', {
       method: 'POST',

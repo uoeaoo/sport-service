@@ -6,7 +6,9 @@ import { LoyaltyCard, LoyaltyCardSchema } from './schemas/loyalty-card.schema';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: LoyaltyCard.name, schema: LoyaltyCardSchema }]),
+    MongooseModule.forFeature([
+      { name: LoyaltyCard.name, schema: LoyaltyCardSchema },
+    ]),
   ],
   controllers: [LoyaltyController],
   providers: [LoyaltyService],

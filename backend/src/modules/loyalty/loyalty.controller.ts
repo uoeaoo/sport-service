@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PERMISSIONS } from '../../common/constants/permissions';
@@ -7,7 +16,10 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import { requestMeta } from '../../common/utils/request-meta.util';
 import { LoyaltyService } from './loyalty.service';
-import { CreateLoyaltyCardDto, UpdateLoyaltyCardDto } from './dto/loyalty-card.dto';
+import {
+  CreateLoyaltyCardDto,
+  UpdateLoyaltyCardDto,
+} from './dto/loyalty-card.dto';
 
 @ApiTags('loyalty')
 @ApiBearerAuth()
@@ -37,7 +49,11 @@ export class LoyaltyController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    const card = await this.loyaltyService.create(dto, actor, requestMeta(request));
+    const card = await this.loyaltyService.create(
+      dto,
+      actor,
+      requestMeta(request),
+    );
     return {
       id: card._id.toString(),
       name: card.name,
@@ -56,7 +72,12 @@ export class LoyaltyController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    const card = await this.loyaltyService.update(id, dto, actor, requestMeta(request));
+    const card = await this.loyaltyService.update(
+      id,
+      dto,
+      actor,
+      requestMeta(request),
+    );
     return {
       id: card._id.toString(),
       name: card.name,

@@ -1,16 +1,27 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, isValidObjectId, Model, Types } from 'mongoose';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
 import { AuditService } from '../audit/audit.service';
-import { LoyaltyCard, type LoyaltyCardDocument } from './schemas/loyalty-card.schema';
-import type { CreateLoyaltyCardDto, UpdateLoyaltyCardDto } from './dto/loyalty-card.dto';
+import {
+  LoyaltyCard,
+  type LoyaltyCardDocument,
+} from './schemas/loyalty-card.schema';
+import type {
+  CreateLoyaltyCardDto,
+  UpdateLoyaltyCardDto,
+} from './dto/loyalty-card.dto';
 
 @Injectable()
 export class LoyaltyService {
   constructor(
-    @InjectModel(LoyaltyCard.name) private readonly cardModel: Model<LoyaltyCardDocument>,
+    @InjectModel(LoyaltyCard.name)
+    private readonly cardModel: Model<LoyaltyCardDocument>,
     @InjectConnection() private readonly connection: Connection,
     private readonly audit: AuditService,
   ) {}
@@ -58,7 +69,8 @@ export class LoyaltyService {
   ): Promise<LoyaltyCardDocument> {
     const card = await this.getById(id);
     if (dto.name !== undefined) card.name = dto.name.trim();
-    if (dto.discountPercent !== undefined) card.discountPercent = dto.discountPercent;
+    if (dto.discountPercent !== undefined)
+      card.discountPercent = dto.discountPercent;
     if (dto.isActive !== undefined) card.isActive = dto.isActive;
     if (dto.sortOrder !== undefined) card.sortOrder = dto.sortOrder;
     await card.save();
@@ -74,13 +86,19 @@ export class LoyaltyService {
     return card;
   }
 
-  async remove(id: string, actor: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+  async remove(
+    id: string,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
     const card = await this.getById(id);
     const used = await this.connection.collection('users').countDocuments({
       loyaltyCardId: new Types.ObjectId(card._id),
     });
     if (used > 0) {
-      throw new ConflictException('Карта выдана клиентам — отключите её вместо удаления');
+      throw new ConflictException(
+        'Карта выдана клиентам — отключите её вместо удаления',
+      );
     }
     await card.deleteOne();
     await this.audit.record({

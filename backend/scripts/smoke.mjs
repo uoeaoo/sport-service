@@ -367,6 +367,42 @@ async function run() {
     expect(publicPromotions.data.length === 1 && publicPromotions.data[0].status === 'ACTIVE', 'акция активна');
     step('content: статьи и акции работают');
 
+    // --- Юридическая информация -------------------------------------------
+    const legal = await api('/legal', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        title: 'Политика конфиденциальности',
+        content: '<h2>Политика</h2><p>Текст документа</p><script>alert(1)</script>',
+      },
+    });
+    expect(legal.status === 201, `документ создан (${legal.status})`);
+    expect(legal.data.slug === 'politika-konfidentsialnosti', `slug документа (${legal.data.slug})`);
+    expect(!legal.data.content.includes('<script'), 'скрипты вырезаны из HTML');
+    step('legal: документ создан, HTML очищен');
+
+    const legalPublic = await api('/catalog/legal');
+    expect(legalPublic.status === 200 && legalPublic.data.length === 1, 'публичный список документов');
+    expect(legalPublic.data[0].content === undefined, 'в списке нет HTML-содержимого');
+
+    const legalPage = await api('/catalog/legal/politika-konfidentsialnosti');
+    expect(legalPage.status === 200 && legalPage.data.content.includes('<h2>'), 'страница по slug');
+    step('legal: публичные страницы работают');
+
+    const hidden = await api(`/legal/${legal.data.id}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { isVisible: false },
+    });
+    expect(hidden.status === 200 && hidden.data.isVisible === false, 'видимость выключена');
+
+    const hiddenPublic = await api('/catalog/legal/politika-konfidentsialnosti');
+    expect(hiddenPublic.status === 404, 'скрытый документ недоступен публично');
+
+    const legalAdmin = await api('/legal', { token: adminToken });
+    expect(legalAdmin.data[0].isVisible === false, 'админка видит скрытый документ');
+    step('legal: переключатель видимости работает');
+
     // --- Журнал -----------------------------------------------------------
     const audit = await api('/audit-logs', { token: adminToken });
     expect(audit.status === 200 && audit.data.total > 0, 'журнал действий заполняется');

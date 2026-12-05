@@ -59,11 +59,14 @@ src/
 │   │   │   ├── Badge.svelte        tone/solid/size
 │   │   │   ├── Icon.svelte         SVG-иконки (14 штук)
 │   │   │   ├── Image.svelte        картинка с fallback и object-fit
+│   │   │   ├── Skeleton.svelte     шиммер-блок для загрузки
 │   │   │   ├── Spinner.svelte
 │   │   │   └── Portal.svelte
 │   │   └── common/            крупные блоки страниц
 │   │       ├── AppShell.svelte     сайдбар + хедер + контент
 │   │       ├── PageHeader.svelte   заголовок страницы + действия
+│   │       ├── ShellSkeleton.svelte скелетон панели при старте
+│   │       ├── AuthSkeleton.svelte  скелетон логина при старте
 │   │       └── EmptyState.svelte   пустое состояние / заглушка
 │   └── styles/                токены, миксины, база
 ```

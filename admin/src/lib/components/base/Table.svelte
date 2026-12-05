@@ -1,5 +1,6 @@
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
+  import Skeleton from './Skeleton.svelte';
 
   interface Column {
     key: string;
@@ -13,6 +14,8 @@
     rows: T[];
     rowKey?: (row: T, index: number) => string | number;
     loading?: boolean;
+    /** Сколько скелетон-строк показывать при загрузке. */
+    skeletonRows?: number;
     emptyText?: string;
     onRowClick?: (row: T) => void;
     /** Кастомная ячейка: переопределяет вывод значения по ключу. */
@@ -26,6 +29,7 @@
     rows,
     rowKey,
     loading = false,
+    skeletonRows = 5,
     emptyText = 'Нет данных',
     onRowClick,
     cell,
@@ -61,31 +65,44 @@
         {/each}
       </tr>
     </thead>
-    <tbody>
-      {#each rows as row, index (rowKey?.(row, index) ?? index)}
-        <tr
-          class:is-clickable={Boolean(onRowClick)}
-          tabindex={onRowClick ? 0 : undefined}
-          onclick={() => onRowClick?.(row)}
-          onkeydown={(event) => handleKey(event, row)}
-        >
-          {#each columns as column (column.key)}
-            <td class="align-{column.align ?? 'left'}">
-              {#if cell}
-                {@render cell({ row, column, index })}
-              {:else}
-                {value(row, column)}
-              {/if}
-            </td>
-          {/each}
-        </tr>
+    <tbody aria-busy={loading}>
+      {#if loading}
+        {#each Array(skeletonRows) as _, rowIndex (rowIndex)}
+          <tr class="is-skeleton" aria-hidden="true">
+            {#each columns as column, columnIndex (column.key)}
+              <td class="align-{column.align ?? 'left'}">
+                <Skeleton
+                  height={12}
+                  width={columnIndex === 0 ? '72%' : columnIndex % 2 === 0 ? '52%' : '64%'}
+                />
+              </td>
+            {/each}
+          </tr>
+        {/each}
       {:else}
-        <tr>
-          <td class="table__empty" colspan={columns.length}>
-            {loading ? 'Загрузка…' : emptyText}
-          </td>
-        </tr>
-      {/each}
+        {#each rows as row, index (rowKey?.(row, index) ?? index)}
+          <tr
+            class:is-clickable={Boolean(onRowClick)}
+            tabindex={onRowClick ? 0 : undefined}
+            onclick={() => onRowClick?.(row)}
+            onkeydown={(event) => handleKey(event, row)}
+          >
+            {#each columns as column (column.key)}
+              <td class="align-{column.align ?? 'left'}">
+                {#if cell}
+                  {@render cell({ row, column, index })}
+                {:else}
+                  {value(row, column)}
+                {/if}
+              </td>
+            {/each}
+          </tr>
+        {:else}
+          <tr>
+            <td class="table__empty" colspan={columns.length}>{emptyText}</td>
+          </tr>
+        {/each}
+      {/if}
     </tbody>
   </table>
 </div>

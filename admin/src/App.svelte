@@ -3,11 +3,22 @@
   import { auth, authActions } from './lib/stores/auth.store';
   import { navigate, route } from './lib/router/router';
   import AppShell from './lib/components/common/AppShell.svelte';
+  import ShellSkeleton from './lib/components/common/ShellSkeleton.svelte';
+  import AuthSkeleton from './lib/components/common/AuthSkeleton.svelte';
   import Login from './routes/Login.svelte';
   import Dashboard from './routes/Dashboard.svelte';
   import EmptyState from './lib/components/common/EmptyState.svelte';
 
   let ready = $state(false);
+
+  // Если сессия сохранена — показываем скелетон панели, иначе — скелетон логина.
+  const hadSession = (() => {
+    try {
+      return Boolean(localStorage.getItem('shop.admin.session'));
+    } catch {
+      return false;
+    }
+  })();
 
   onMount(async () => {
     await authActions.restore();
@@ -43,10 +54,11 @@
 </script>
 
 {#if !ready}
-  <div class="boot">
-    <span class="boot__mark">S</span>
-    <span class="boot__text">Загрузка…</span>
-  </div>
+  {#if hadSession}
+    <ShellSkeleton />
+  {:else}
+    <AuthSkeleton />
+  {/if}
 {:else if !authenticated}
   <Login />
 {:else}
@@ -64,27 +76,3 @@
   </AppShell>
 {/if}
 
-<style lang="scss">
-  .boot {
-    @include flex-center;
-    flex-direction: column;
-    gap: $space-md;
-    min-height: 100vh;
-    background: $color-bg;
-  }
-
-  .boot__mark {
-    @include flex-center;
-    width: 44px;
-    height: 44px;
-    border-radius: $radius-md;
-    background: $color-brand;
-    color: $color-text-inverse;
-    font-weight: 700;
-  }
-
-  .boot__text {
-    color: $color-text-muted;
-    font-size: 13px;
-  }
-</style>

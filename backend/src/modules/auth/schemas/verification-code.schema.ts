@@ -12,7 +12,13 @@ export type CodePurpose = (typeof CODE_PURPOSES)[keyof typeof CODE_PURPOSES];
 
 @Schema({ timestamps: true, collection: 'verification_codes' })
 export class VerificationCode {
-  @Prop({ type: String, required: true, index: true, lowercase: true, trim: true })
+  @Prop({
+    type: String,
+    required: true,
+    index: true,
+    lowercase: true,
+    trim: true,
+  })
   email!: string;
 
   @Prop({ type: String, required: true })
@@ -33,6 +39,7 @@ export class VerificationCode {
   createdAt?: Date;
 }
 
-export const VerificationCodeSchema = SchemaFactory.createForClass(VerificationCode);
+export const VerificationCodeSchema =
+  SchemaFactory.createForClass(VerificationCode);
 VerificationCodeSchema.index({ email: 1, purpose: 1, createdAt: -1 });
 VerificationCodeSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });

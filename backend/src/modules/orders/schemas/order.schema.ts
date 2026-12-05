@@ -21,7 +21,8 @@ export const PAYMENT_STATUSES = {
   REFUNDED: 'REFUNDED',
 } as const;
 
-export type PaymentStatus = (typeof PAYMENT_STATUSES)[keyof typeof PAYMENT_STATUSES];
+export type PaymentStatus =
+  (typeof PAYMENT_STATUSES)[keyof typeof PAYMENT_STATUSES];
 
 @Schema({ _id: false })
 export class OrderItem {
@@ -56,7 +57,8 @@ export class OrderStatusChange {
   changedBy!: Types.ObjectId | null;
 }
 
-export const OrderStatusChangeSchema = SchemaFactory.createForClass(OrderStatusChange);
+export const OrderStatusChangeSchema =
+  SchemaFactory.createForClass(OrderStatusChange);
 
 @Schema({ timestamps: true, collection: 'orders' })
 export class Order {

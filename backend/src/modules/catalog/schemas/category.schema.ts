@@ -19,3 +19,5 @@ export class Category {
 }
 
 export const CategorySchema = SchemaFactory.createForClass(Category);
+// Защита от дублей при одновременных запросах (проверка в сервисе — для понятной ошибки).
+CategorySchema.index({ name: 1 }, { unique: true });

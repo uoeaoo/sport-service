@@ -8,7 +8,10 @@ import { sha256 } from '../../common/utils/crypto.util';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
 import type { JwtPayload, Role } from '../../common/types/auth.types';
 import { UsersService } from '../users/users.service';
-import { RefreshToken, type RefreshTokenDocument } from './schemas/refresh-token.schema';
+import {
+  RefreshToken,
+  type RefreshTokenDocument,
+} from './schemas/refresh-token.schema';
 
 export interface AuthTokens {
   accessToken: string;
@@ -27,7 +30,11 @@ export class TokenService {
     private readonly users: UsersService,
   ) {}
 
-  async issuePair(userId: string, role: Role, meta: RequestMeta = {}): Promise<AuthTokens> {
+  async issuePair(
+    userId: string,
+    role: Role,
+    meta: RequestMeta = {},
+  ): Promise<AuthTokens> {
     const accessToken = await this.jwt.signAsync(
       { sub: userId, role } satisfies JwtPayload,
       {
@@ -44,8 +51,11 @@ export class TokenService {
       },
     );
 
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
     const decoded = this.jwt.decode(refreshToken) as { exp?: number } | null;
-    const expiresAt = new Date((decoded?.exp ?? Math.floor(Date.now() / 1000) + 30 * 86400) * 1000);
+    const expiresAt = new Date(
+      (decoded?.exp ?? Math.floor(Date.now() / 1000) + 30 * 86400) * 1000,
+    );
 
     await this.refreshModel.create({
       userId: new Types.ObjectId(userId),
@@ -70,7 +80,7 @@ export class TokenService {
   ): Promise<{ tokens: AuthTokens; userId: string }> {
     let payload: JwtPayload;
     try {
-      payload = await this.jwt.verifyAsync<JwtPayload>(refreshToken, {
+      payload = await this.jwt.verifyAsync(refreshToken, {
         secret: this.config.jwtRefreshSecret,
       });
     } catch {
@@ -81,8 +91,14 @@ export class TokenService {
       throw new UnauthorizedException('Неверный тип токена');
     }
 
-    const stored = await this.refreshModel.findOne({ tokenHash: sha256(refreshToken) }).exec();
-    if (!stored || stored.revokedAt || stored.expiresAt.getTime() < Date.now()) {
+    const stored = await this.refreshModel
+      .findOne({ tokenHash: sha256(refreshToken) })
+      .exec();
+    if (
+      !stored ||
+      stored.revokedAt ||
+      stored.expiresAt.getTime() < Date.now()
+    ) {
       if (!stored) {
         // Похоже на повторное использование украденного токена — гасим все сессии.
         await this.revokeAllForUser(payload.sub);
@@ -94,7 +110,8 @@ export class TokenService {
     await stored.save();
 
     const user = await this.users.findById(payload.sub);
-    if (!user.isActive) throw new UnauthorizedException('Учётная запись отключена');
+    if (!user.isActive)
+      throw new UnauthorizedException('Учётная запись отключена');
 
     const tokens = await this.issuePair(payload.sub, user.role, meta);
     return { tokens, userId: payload.sub };
@@ -102,14 +119,20 @@ export class TokenService {
 
   async revoke(refreshToken: string): Promise<void> {
     await this.refreshModel
-      .updateOne({ tokenHash: sha256(refreshToken), revokedAt: null }, { revokedAt: new Date() })
+      .updateOne(
+        { tokenHash: sha256(refreshToken), revokedAt: null },
+        { revokedAt: new Date() },
+      )
       .exec();
   }
 
   async revokeAllForUser(userId: string): Promise<void> {
     if (!Types.ObjectId.isValid(userId)) return;
     await this.refreshModel
-      .updateMany({ userId: new Types.ObjectId(userId), revokedAt: null }, { revokedAt: new Date() })
+      .updateMany(
+        { userId: new Types.ObjectId(userId), revokedAt: null },
+        { revokedAt: new Date() },
+      )
       .exec();
   }
 }

@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { mkdirSync } from 'fs';
 import { join } from 'path';
+import type { ServerResponse } from 'http';
 import { AppModule } from './app.module';
 import { AppConfigService } from './config/app-config.service';
 
@@ -59,7 +60,9 @@ async function bootstrap(): Promise<void> {
   mkdirSync(uploadsDir, { recursive: true });
   app.useStaticAssets(uploadsDir, {
     prefix: config.uploadsPublicPrefix,
-    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+    setHeaders: (res: ServerResponse) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
   });
 
   if (config.swaggerEnabled) {
@@ -82,7 +85,9 @@ async function bootstrap(): Promise<void> {
   logger.log(`API:      http://localhost:${config.port}/${config.apiPrefix}`);
   logger.log(`MongoDB:  ${config.mongoUri.replace(/\/\/[^@]+@/, '//***@')}`);
   if (!config.mail.host) {
-    logger.warn('SMTP не настроен — письма печатаются в лог (см. backend/.env.example)');
+    logger.warn(
+      'SMTP не настроен — письма печатаются в лог (см. backend/.env.example)',
+    );
   }
 }
 

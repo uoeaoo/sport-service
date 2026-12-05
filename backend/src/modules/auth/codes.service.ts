@@ -1,9 +1,20 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { AppConfigService } from '../../config/app-config.service';
 import { MailService } from '../../infra/mail/mail.service';
-import { hmac, numericCode, randomToken, safeEqual, sha256 } from '../../common/utils/crypto.util';
+import {
+  hmac,
+  numericCode,
+  randomToken,
+  safeEqual,
+  sha256,
+} from '../../common/utils/crypto.util';
 import {
   CODE_PURPOSES,
   VerificationCode,
@@ -41,7 +52,10 @@ export class CodesService {
       .sort({ createdAt: -1 })
       .exec();
 
-    if (last?.createdAt && Date.now() - last.createdAt.getTime() < RESEND_COOLDOWN_MS) {
+    if (
+      last?.createdAt &&
+      Date.now() - last.createdAt.getTime() < RESEND_COOLDOWN_MS
+    ) {
       throw new HttpException(
         'Код уже отправлен. Повторите попытку через минуту',
         HttpStatus.TOO_MANY_REQUESTS,
@@ -53,7 +67,9 @@ export class CodesService {
       email: normalized,
       purpose,
       codeHash: this.hashCode(normalized, purpose, code),
-      expiresAt: new Date(Date.now() + this.config.emailCodeTtlMinutes * 60_000),
+      expiresAt: new Date(
+        Date.now() + this.config.emailCodeTtlMinutes * 60_000,
+      ),
     });
 
     if (purpose === CODE_PURPOSES.REGISTER) {
@@ -63,19 +79,29 @@ export class CodesService {
     }
   }
 
-  async verifyEmailCode(email: string, purpose: CodePurpose, code: string): Promise<void> {
+  async verifyEmailCode(
+    email: string,
+    purpose: CodePurpose,
+    code: string,
+  ): Promise<void> {
     const normalized = email.trim().toLowerCase();
     const record = await this.codeModel
       .findOne({ email: normalized, purpose, consumedAt: null })
       .sort({ createdAt: -1 })
       .exec();
 
-    if (!record) throw new BadRequestException('Код не найден. Запросите новый');
+    if (!record)
+      throw new BadRequestException('Код не найден. Запросите новый');
     if (record.expiresAt.getTime() < Date.now()) {
-      throw new BadRequestException('Срок действия кода истёк. Запросите новый');
+      throw new BadRequestException(
+        'Срок действия кода истёк. Запросите новый',
+      );
     }
     if (record.attempts >= MAX_ATTEMPTS) {
-      throw new HttpException('Слишком много попыток. Запросите новый код', HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(
+        'Слишком много попыток. Запросите новый код',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
     const expected = this.hashCode(normalized, purpose, code.trim());
@@ -95,7 +121,9 @@ export class CodesService {
     await this.resetModel.create({
       userId: new Types.ObjectId(userId),
       tokenHash: sha256(token),
-      expiresAt: new Date(Date.now() + this.config.passwordResetTtlMinutes * 60_000),
+      expiresAt: new Date(
+        Date.now() + this.config.passwordResetTtlMinutes * 60_000,
+      ),
     });
 
     const url = `${this.config.frontendUrl.replace(/\/$/, '')}/reset-password?token=${token}`;
@@ -103,7 +131,9 @@ export class CodesService {
   }
 
   async consumePasswordReset(token: string): Promise<string> {
-    const record = await this.resetModel.findOne({ tokenHash: sha256(token) }).exec();
+    const record = await this.resetModel
+      .findOne({ tokenHash: sha256(token) })
+      .exec();
     if (!record || record.usedAt || record.expiresAt.getTime() < Date.now()) {
       throw new BadRequestException('Ссылка недействительна или истекла');
     }

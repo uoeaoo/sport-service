@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -28,7 +36,9 @@ export class AuthController {
   @Public()
   @Post('staff/login')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Вход администратора/сотрудника по логину и паролю' })
+  @ApiOperation({
+    summary: 'Вход администратора/сотрудника по логину и паролю',
+  })
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   staffLogin(@Body() dto: StaffLoginDto, @Req() request: Request) {
     return this.authService.staffLogin(dto, requestMeta(request));
@@ -36,7 +46,9 @@ export class AuthController {
 
   @Public()
   @Post('customer/register')
-  @ApiOperation({ summary: 'Регистрация клиента: создаёт аккаунт и отправляет код на почту' })
+  @ApiOperation({
+    summary: 'Регистрация клиента: создаёт аккаунт и отправляет код на почту',
+  })
   register(@Body() dto: CustomerRegisterDto, @Req() request: Request) {
     return this.authService.registerCustomer(dto, requestMeta(request));
   }
@@ -46,7 +58,10 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Подтверждение почты кодом, выдаёт токены' })
   verify(@Body() dto: VerifyEmailCodeDto, @Req() request: Request) {
-    return this.authService.verifyCustomerRegistration(dto, requestMeta(request));
+    return this.authService.verifyCustomerRegistration(
+      dto,
+      requestMeta(request),
+    );
   }
 
   @Public()
@@ -64,7 +79,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Отправить код для входа без пароля' })
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   requestLoginCode(@Body() dto: RequestEmailCodeDto, @Req() request: Request) {
-    return this.authService.requestCustomerLoginCode(dto.email, requestMeta(request));
+    return this.authService.requestCustomerLoginCode(
+      dto.email,
+      requestMeta(request),
+    );
   }
 
   @Public()

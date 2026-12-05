@@ -28,7 +28,10 @@ export class CreateLegalDocumentDto {
   @MaxLength(MAX_CONTENT_LENGTH)
   content!: string;
 
-  @ApiPropertyOptional({ default: true, description: 'Показывать документ на витрине' })
+  @ApiPropertyOptional({
+    default: true,
+    description: 'Показывать документ на витрине',
+  })
   @IsOptional()
   @IsBoolean()
   isVisible?: boolean;
@@ -41,11 +44,14 @@ export class CreateLegalDocumentDto {
   sortOrder?: number;
 
   @ApiPropertyOptional({
-    description: 'Документ, на который ссылается согласие на обработку ПДн (может быть только один)',
+    description:
+      'Документ, на который ссылается согласие на обработку ПДн (может быть только один)',
   })
   @IsOptional()
   @IsBoolean()
   isConsentDocument?: boolean;
 }
 
-export class UpdateLegalDocumentDto extends PartialType(CreateLegalDocumentDto) {}
+export class UpdateLegalDocumentDto extends PartialType(
+  CreateLegalDocumentDto,
+) {}

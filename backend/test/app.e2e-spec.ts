@@ -27,7 +27,9 @@ describeE2E('App (e2e)', () => {
   });
 
   it('/api/v1/health (GET) отвечает ok', async () => {
-    const response = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
-    expect(response.body.status).toBe('ok');
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/health')
+      .expect(200);
+    expect((response.body as { status?: string }).status).toBe('ok');
   });
 });

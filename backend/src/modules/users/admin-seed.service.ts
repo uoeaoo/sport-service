@@ -12,7 +12,9 @@ export class AdminSeedService implements OnApplicationBootstrap {
     try {
       const { created } = await this.usersService.ensureAdminSeed();
       if (created) {
-        this.logger.log('Главный администратор создан из ADMIN_LOGIN/ADMIN_PASSWORD');
+        this.logger.log(
+          'Главный администратор создан из ADMIN_LOGIN/ADMIN_PASSWORD',
+        );
       }
     } catch (error) {
       this.logger.error(

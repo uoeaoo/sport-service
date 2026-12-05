@@ -60,7 +60,9 @@ const bool = (value: string | undefined, fallback: boolean): boolean => {
  * Нужен, чтобы за nginx/балансировщиком в журналы попадал IP клиента,
  * а не адрес прокси.
  */
-export const parseTrustProxy = (value: string | undefined): boolean | number | string => {
+export const parseTrustProxy = (
+  value: string | undefined,
+): boolean | number | string => {
   if (!value) return false;
   const normalized = value.trim();
   if (normalized === 'true') return true;

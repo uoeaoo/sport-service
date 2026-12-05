@@ -25,6 +25,9 @@ jobs:
       - name: Установка зависимостей
         run: npm ci
 
+      - name: Линт
+        run: npm run lint:check
+
       - name: Сборка
         run: npm run build
 

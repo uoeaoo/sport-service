@@ -47,7 +47,9 @@ export class MailService implements OnModuleInit {
   async send(to: string, content: EmailContent): Promise<void> {
     try {
       if (!this.transporter) {
-        this.logger.log(`[DEV MAIL] to=${to} subject="${content.subject}"\n${content.text}`);
+        this.logger.log(
+          `[DEV MAIL] to=${to} subject="${content.subject}"\n${content.text}`,
+        );
         return;
       }
       await this.transporter.sendMail({
@@ -66,7 +68,10 @@ export class MailService implements OnModuleInit {
   }
 
   async sendVerificationCode(to: string, code: string): Promise<void> {
-    await this.send(to, verificationCodeEmail(code, this.config.emailCodeTtlMinutes));
+    await this.send(
+      to,
+      verificationCodeEmail(code, this.config.emailCodeTtlMinutes),
+    );
   }
 
   async sendLoginCode(to: string, code: string): Promise<void> {
@@ -74,7 +79,10 @@ export class MailService implements OnModuleInit {
   }
 
   async sendPasswordReset(to: string, resetUrl: string): Promise<void> {
-    await this.send(to, passwordResetEmail(resetUrl, this.config.passwordResetTtlMinutes));
+    await this.send(
+      to,
+      passwordResetEmail(resetUrl, this.config.passwordResetTtlMinutes),
+    );
   }
 
   async sendOrderToCustomer(to: string, order: OrderEmailData): Promise<void> {
@@ -85,7 +93,11 @@ export class MailService implements OnModuleInit {
     await this.send(this.config.mail.ownerEmail, orderPlacedOwnerEmail(order));
   }
 
-  async sendLoyaltyCard(to: string, cardNumber: string, customerName: string): Promise<void> {
+  async sendLoyaltyCard(
+    to: string,
+    cardNumber: string,
+    customerName: string,
+  ): Promise<void> {
     await this.send(to, loyaltyCardEmail(cardNumber, customerName));
   }
 }

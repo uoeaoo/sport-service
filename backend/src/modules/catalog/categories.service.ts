@@ -11,9 +11,21 @@ import type { RequestMeta } from '../../common/utils/request-meta.util';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import { AuditService } from '../audit/audit.service';
 import { Category, type CategoryDocument } from './schemas/category.schema';
-import { Subcategory, type SubcategoryDocument } from './schemas/subcategory.schema';
-import { Product, PRODUCT_STATUSES, type ProductDocument } from './schemas/product.schema';
-import type { CreateCategoryDto, CreateSubcategoryDto, UpdateCategoryDto, UpdateSubcategoryDto } from './dto/category.dto';
+import {
+  Subcategory,
+  type SubcategoryDocument,
+} from './schemas/subcategory.schema';
+import {
+  Product,
+  PRODUCT_STATUSES,
+  type ProductDocument,
+} from './schemas/product.schema';
+import type {
+  CreateCategoryDto,
+  CreateSubcategoryDto,
+  UpdateCategoryDto,
+  UpdateSubcategoryDto,
+} from './dto/category.dto';
 
 export interface SubcategoryNode {
   id: string;
@@ -36,29 +48,37 @@ export interface CategoryNode {
 @Injectable()
 export class CategoriesService {
   constructor(
-    @InjectModel(Category.name) private readonly categoryModel: Model<CategoryDocument>,
-    @InjectModel(Subcategory.name) private readonly subcategoryModel: Model<SubcategoryDocument>,
-    @InjectModel(Product.name) private readonly productModel: Model<ProductDocument>,
+    @InjectModel(Category.name)
+    private readonly categoryModel: Model<CategoryDocument>,
+    @InjectModel(Subcategory.name)
+    private readonly subcategoryModel: Model<SubcategoryDocument>,
+    @InjectModel(Product.name)
+    private readonly productModel: Model<ProductDocument>,
     private readonly audit: AuditService,
   ) {}
 
   /** Дерево категорий с количеством активных товаров. */
   async tree(): Promise<CategoryNode[]> {
-    const [categories, subcategories, categoryCounts, subcategoryCounts] = await Promise.all([
-      this.categoryModel.find().sort({ sortOrder: 1, name: 1 }).exec(),
-      this.subcategoryModel.find().sort({ sortOrder: 1, name: 1 }).exec(),
-      this.productModel.aggregate<{ _id: Types.ObjectId; count: number }>([
-        { $match: { status: PRODUCT_STATUSES.ACTIVE } },
-        { $group: { _id: '$category', count: { $sum: 1 } } },
-      ]),
-      this.productModel.aggregate<{ _id: Types.ObjectId; count: number }>([
-        { $match: { status: PRODUCT_STATUSES.ACTIVE } },
-        { $group: { _id: '$subcategory', count: { $sum: 1 } } },
-      ]),
-    ]);
+    const [categories, subcategories, categoryCounts, subcategoryCounts] =
+      await Promise.all([
+        this.categoryModel.find().sort({ sortOrder: 1, name: 1 }).exec(),
+        this.subcategoryModel.find().sort({ sortOrder: 1, name: 1 }).exec(),
+        this.productModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+          { $match: { status: PRODUCT_STATUSES.ACTIVE } },
+          { $group: { _id: '$category', count: { $sum: 1 } } },
+        ]),
+        this.productModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+          { $match: { status: PRODUCT_STATUSES.ACTIVE } },
+          { $group: { _id: '$subcategory', count: { $sum: 1 } } },
+        ]),
+      ]);
 
-    const categoryCountMap = new Map(categoryCounts.map((row) => [row._id.toString(), row.count]));
-    const subcategoryCountMap = new Map(subcategoryCounts.map((row) => [row._id.toString(), row.count]));
+    const categoryCountMap = new Map(
+      categoryCounts.map((row) => [row._id.toString(), row.count]),
+    );
+    const subcategoryCountMap = new Map(
+      subcategoryCounts.map((row) => [row._id.toString(), row.count]),
+    );
     const byCategory = new Map<string, SubcategoryNode[]>();
 
     for (const sub of subcategories) {
@@ -85,7 +105,10 @@ export class CategoriesService {
     }));
   }
 
-  async assertPair(categoryId: string, subcategoryId: string): Promise<{ category: CategoryDocument; subcategory: SubcategoryDocument }> {
+  async assertPair(
+    categoryId: string,
+    subcategoryId: string,
+  ): Promise<{ category: CategoryDocument; subcategory: SubcategoryDocument }> {
     if (!isValidObjectId(categoryId) || !isValidObjectId(subcategoryId)) {
       throw new BadRequestException('Некорректная категория или подкатегория');
     }
@@ -96,7 +119,9 @@ export class CategoriesService {
     if (!category) throw new BadRequestException('Категория не найдена');
     if (!subcategory) throw new BadRequestException('Подкатегория не найдена');
     if (subcategory.category.toString() !== category._id.toString()) {
-      throw new BadRequestException('Подкатегория не относится к выбранной категории');
+      throw new BadRequestException(
+        'Подкатегория не относится к выбранной категории',
+      );
     }
     return { category, subcategory };
   }
@@ -108,7 +133,8 @@ export class CategoriesService {
   ): Promise<CategoryDocument> {
     const name = dto.name.trim();
     const duplicate = await this.categoryModel.findOne({ name }).exec();
-    if (duplicate) throw new ConflictException('Категория с таким названием уже существует');
+    if (duplicate)
+      throw new ConflictException('Категория с таким названием уже существует');
 
     const created = await this.categoryModel.create({
       name,
@@ -139,7 +165,10 @@ export class CategoriesService {
       const duplicate = await this.categoryModel
         .findOne({ name: dto.name.trim(), _id: { $ne: category._id } })
         .exec();
-      if (duplicate) throw new ConflictException('Категория с таким названием уже существует');
+      if (duplicate)
+        throw new ConflictException(
+          'Категория с таким названием уже существует',
+        );
       category.name = dto.name.trim();
     }
     if (dto.description !== undefined) category.description = dto.description;
@@ -157,7 +186,11 @@ export class CategoriesService {
     return category;
   }
 
-  async deleteCategory(id: string, actor: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+  async deleteCategory(
+    id: string,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
     const category = await this.getCategory(id);
     const [products, subcategories] = await Promise.all([
       this.productModel.countDocuments({ category: category._id }).exec(),
@@ -189,7 +222,10 @@ export class CategoriesService {
     const duplicate = await this.subcategoryModel
       .findOne({ category: category._id, name })
       .exec();
-    if (duplicate) throw new ConflictException('Подкатегория с таким названием уже существует');
+    if (duplicate)
+      throw new ConflictException(
+        'Подкатегория с таким названием уже существует',
+      );
 
     const created = await this.subcategoryModel.create({
       name,
@@ -218,9 +254,16 @@ export class CategoriesService {
     const subcategory = await this.getSubcategory(id);
     if (dto.name && dto.name.trim() !== subcategory.name) {
       const duplicate = await this.subcategoryModel
-        .findOne({ category: subcategory.category, name: dto.name.trim(), _id: { $ne: subcategory._id } })
+        .findOne({
+          category: subcategory.category,
+          name: dto.name.trim(),
+          _id: { $ne: subcategory._id },
+        })
         .exec();
-      if (duplicate) throw new ConflictException('Подкатегория с таким названием уже существует');
+      if (duplicate)
+        throw new ConflictException(
+          'Подкатегория с таким названием уже существует',
+        );
       subcategory.name = dto.name.trim();
     }
     if (dto.sortOrder !== undefined) subcategory.sortOrder = dto.sortOrder;
@@ -236,11 +279,19 @@ export class CategoriesService {
     return subcategory;
   }
 
-  async deleteSubcategory(id: string, actor: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+  async deleteSubcategory(
+    id: string,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
     const subcategory = await this.getSubcategory(id);
-    const products = await this.productModel.countDocuments({ subcategory: subcategory._id }).exec();
+    const products = await this.productModel
+      .countDocuments({ subcategory: subcategory._id })
+      .exec();
     if (products > 0) {
-      throw new ConflictException('Нельзя удалить подкатегорию, пока в ней есть товары');
+      throw new ConflictException(
+        'Нельзя удалить подкатегорию, пока в ней есть товары',
+      );
     }
     await subcategory.deleteOne();
     await this.audit.record({
@@ -253,14 +304,16 @@ export class CategoriesService {
   }
 
   async getCategory(id: string): Promise<CategoryDocument> {
-    if (!isValidObjectId(id)) throw new NotFoundException('Категория не найдена');
+    if (!isValidObjectId(id))
+      throw new NotFoundException('Категория не найдена');
     const category = await this.categoryModel.findById(id).exec();
     if (!category) throw new NotFoundException('Категория не найдена');
     return category;
   }
 
   async getSubcategory(id: string): Promise<SubcategoryDocument> {
-    if (!isValidObjectId(id)) throw new NotFoundException('Подкатегория не найдена');
+    if (!isValidObjectId(id))
+      throw new NotFoundException('Подкатегория не найдена');
     const subcategory = await this.subcategoryModel.findById(id).exec();
     if (!subcategory) throw new NotFoundException('Подкатегория не найдена');
     return subcategory;
@@ -277,11 +330,19 @@ export class CategoriesService {
     return candidate;
   }
 
-  private async uniqueSubcategorySlug(categoryId: Types.ObjectId, name: string): Promise<string> {
+  private async uniqueSubcategorySlug(
+    categoryId: Types.ObjectId,
+    name: string,
+  ): Promise<string> {
     const base = slugify(name) || 'subcategory';
     let candidate = base;
     let index = 2;
-    while (await this.subcategoryModel.exists({ category: categoryId, slug: candidate })) {
+    while (
+      await this.subcategoryModel.exists({
+        category: categoryId,
+        slug: candidate,
+      })
+    ) {
       candidate = `${base}-${index}`;
       index += 1;
     }

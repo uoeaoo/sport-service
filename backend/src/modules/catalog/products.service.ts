@@ -5,20 +5,35 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, isValidObjectId, Model, Types } from 'mongoose';
+import {
+  ClientSession,
+  FilterQuery,
+  isValidObjectId,
+  Model,
+  Types,
+} from 'mongoose';
 import { toMinor } from '../../common/utils/money.util';
 import { slugify } from '../../common/utils/slug.util';
-import { paginate, offsetOf, type PaginatedResult } from '../../common/dto/pagination.dto';
+import {
+  paginate,
+  offsetOf,
+  type PaginatedResult,
+} from '../../common/dto/pagination.dto';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import { AuditService } from '../audit/audit.service';
 import { CategoriesService } from './categories.service';
 import { toProductResponse, type ProductResponse } from './catalog.mapper';
-import { Product, PRODUCT_STATUSES, type ProductDocument } from './schemas/product.schema';
+import {
+  Product,
+  PRODUCT_STATUSES,
+  type ProductDocument,
+} from './schemas/product.schema';
 import type { CreateProductDto, UpdateProductDto } from './dto/product.dto';
 import type { ProductSort, QueryProductsDto } from './dto/query-products.dto';
 
-const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const SORT_MAP: Record<ProductSort, Record<string, 1 | -1>> = {
   new: { createdAt: -1 },
@@ -30,23 +45,33 @@ const SORT_MAP: Record<ProductSort, Record<string, 1 | -1>> = {
 @Injectable()
 export class ProductsService {
   constructor(
-    @InjectModel(Product.name) private readonly productModel: Model<ProductDocument>,
+    @InjectModel(Product.name)
+    private readonly productModel: Model<ProductDocument>,
     private readonly categories: CategoriesService,
     private readonly audit: AuditService,
   ) {}
 
-  async list(query: QueryProductsDto, publicOnly: boolean): Promise<PaginatedResult<ProductResponse>> {
+  async list(
+    query: QueryProductsDto,
+    publicOnly: boolean,
+  ): Promise<PaginatedResult<ProductResponse>> {
     const filter: FilterQuery<ProductDocument> = {};
 
     if (publicOnly) filter.status = PRODUCT_STATUSES.ACTIVE;
     else if (query.status) filter.status = query.status;
 
-    if (query.categoryId) filter.category = this.toObjectId(query.categoryId, 'категории');
-    if (query.subcategoryId) filter.subcategory = this.toObjectId(query.subcategoryId, 'подкатегории');
+    if (query.categoryId)
+      filter.category = this.toObjectId(query.categoryId, 'категории');
+    if (query.subcategoryId)
+      filter.subcategory = this.toObjectId(query.subcategoryId, 'подкатегории');
 
     if (query.search?.trim()) {
       const rx = new RegExp(escapeRegex(query.search.trim()), 'i');
-      filter.$or = [{ name: rx }, { shortDescription: rx }, { description: rx }];
+      filter.$or = [
+        { name: rx },
+        { shortDescription: rx },
+        { description: rx },
+      ];
     }
 
     if (query.minPrice !== undefined || query.maxPrice !== undefined) {
@@ -68,10 +93,18 @@ export class ProductsService {
       this.productModel.countDocuments(filter).exec(),
     ]);
 
-    return paginate(docs.map(toProductResponse), total, query.page, query.limit);
+    return paginate(
+      docs.map(toProductResponse),
+      total,
+      query.page,
+      query.limit,
+    );
   }
 
-  async findOne(idOrSlug: string, publicOnly: boolean): Promise<ProductResponse> {
+  async findOne(
+    idOrSlug: string,
+    publicOnly: boolean,
+  ): Promise<ProductResponse> {
     const doc = await this.getDocument(idOrSlug);
     if (publicOnly && doc.status !== PRODUCT_STATUSES.ACTIVE) {
       throw new NotFoundException('Товар не найден');
@@ -105,7 +138,10 @@ export class ProductsService {
     actor: AuthenticatedUser,
     meta: RequestMeta,
   ): Promise<ProductResponse> {
-    const pair = await this.categories.assertPair(dto.categoryId, dto.subcategoryId);
+    const pair = await this.categories.assertPair(
+      dto.categoryId,
+      dto.subcategoryId,
+    );
 
     const created = await this.productModel.create({
       name: dto.name.trim(),
@@ -150,9 +186,11 @@ export class ProductsService {
 
     if (dto.name !== undefined) update.name = dto.name.trim();
     if (dto.description !== undefined) update.description = dto.description;
-    if (dto.shortDescription !== undefined) update.shortDescription = dto.shortDescription;
+    if (dto.shortDescription !== undefined)
+      update.shortDescription = dto.shortDescription;
     if (dto.price !== undefined) update.priceMinor = toMinor(dto.price);
-    if (dto.discountPercent !== undefined) update.discountPercent = dto.discountPercent;
+    if (dto.discountPercent !== undefined)
+      update.discountPercent = dto.discountPercent;
     if (dto.loyaltyDiscountPercent !== undefined) {
       update.loyaltyDiscountPercent = dto.loyaltyDiscountPercent;
     }
@@ -170,7 +208,11 @@ export class ProductsService {
     }
 
     const updated = await this.productModel
-      .findByIdAndUpdate(product._id, { $set: update }, { new: true, runValidators: true })
+      .findByIdAndUpdate(
+        product._id,
+        { $set: update },
+        { new: true, runValidators: true },
+      )
       .populate('category', 'name slug')
       .populate('subcategory', 'name slug')
       .exec();
@@ -189,7 +231,11 @@ export class ProductsService {
     return toProductResponse(updated);
   }
 
-  async remove(id: string, actor: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+  async remove(
+    id: string,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
     const product = await this.findRawById(id);
     await product.deleteOne();
     await this.audit.record({
@@ -206,24 +252,31 @@ export class ProductsService {
    * Резервирует товар на складе (атомарно). При нехватке откатывает уже
    * зарезервированное и бросает 409.
    */
-  async reserveStock(items: { productId: string; quantity: number }[]): Promise<void> {
+  async reserveStock(
+    items: { productId: string; quantity: number }[],
+    session?: ClientSession,
+  ): Promise<void> {
     const reserved: { productId: string; quantity: number }[] = [];
     for (const item of items) {
       const updated = await this.productModel
         .findOneAndUpdate(
           { _id: item.productId, stock: { $gte: item.quantity } },
           { $inc: { stock: -item.quantity } },
+          { session },
         )
         .exec();
       if (!updated) {
-        await this.releaseStock(reserved);
+        // В транзакции откат сделает MongoDB; без неё возвращаем только зарезервированное.
+        if (!session) await this.releaseStock(reserved);
         throw new ConflictException('Недостаточно товара на складе');
       }
       reserved.push(item);
     }
   }
 
-  async releaseStock(items: { productId: string; quantity: number }[]): Promise<void> {
+  async releaseStock(
+    items: { productId: string; quantity: number }[],
+  ): Promise<void> {
     for (const item of items) {
       await this.productModel
         .updateOne({ _id: item.productId }, { $inc: { stock: item.quantity } })
@@ -236,7 +289,8 @@ export class ProductsService {
   }
 
   private toObjectId(value: string, label: string): Types.ObjectId {
-    if (!isValidObjectId(value)) throw new BadRequestException(`Некорректный идентификатор ${label}`);
+    if (!isValidObjectId(value))
+      throw new BadRequestException(`Некорректный идентификатор ${label}`);
     return new Types.ObjectId(value);
   }
 

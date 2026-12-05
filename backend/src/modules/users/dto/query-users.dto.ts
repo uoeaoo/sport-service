@@ -10,7 +10,9 @@ export class QueryUsersDto extends PaginationQueryDto {
   @IsIn(Object.values(ROLES))
   role?: Role;
 
-  @ApiPropertyOptional({ description: 'Поиск по логину, email, имени, телефону' })
+  @ApiPropertyOptional({
+    description: 'Поиск по логину, email, имени, телефону',
+  })
   @IsOptional()
   @IsString()
   search?: string;

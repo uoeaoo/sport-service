@@ -35,7 +35,8 @@ export class AuditService {
   private readonly logger = new Logger(AuditService.name);
 
   constructor(
-    @InjectModel(AuditLog.name) private readonly auditModel: Model<AuditLogDocument>,
+    @InjectModel(AuditLog.name)
+    private readonly auditModel: Model<AuditLogDocument>,
     private readonly config: AppConfigService,
   ) {}
 
@@ -90,7 +91,11 @@ export class AuditService {
   }
 
   async list(
-    query: PaginationQueryDto & { userId?: string; action?: string; category?: AuditCategory },
+    query: PaginationQueryDto & {
+      userId?: string;
+      action?: string;
+      category?: AuditCategory;
+    },
   ): Promise<PaginatedResult<AuditLogDocument>> {
     const filter: Record<string, unknown> = {};
     if (query.userId && Types.ObjectId.isValid(query.userId)) {

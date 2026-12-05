@@ -15,7 +15,11 @@ import { AUDIT_CATEGORIES } from '../audit/schemas/audit-log.schema';
 import { AppConfigService } from '../../config/app-config.service';
 import { LegalService } from '../legal/legal.service';
 import { UsersService } from '../users/users.service';
-import { toUserResponse, displayName, type UserResponse } from '../users/users.mapper';
+import {
+  toUserResponse,
+  displayName,
+  type UserResponse,
+} from '../users/users.mapper';
 import { User, type UserDocument } from '../users/schemas/user.schema';
 import { CodesService } from './codes.service';
 import { TokenService, type AuthTokens } from './token.service';
@@ -51,9 +55,14 @@ export class AuthService {
   // Персонал админки
   // ---------------------------------------------------------------------------
 
-  async staffLogin(dto: StaffLoginDto, meta: RequestMeta): Promise<AuthResponse> {
+  async staffLogin(
+    dto: StaffLoginDto,
+    meta: RequestMeta,
+  ): Promise<AuthResponse> {
     const user = await this.users.findByLogin(dto.login, true);
-    const passwordValid = user ? await verifyPassword(dto.password, user.passwordHash) : false;
+    const passwordValid = user
+      ? await verifyPassword(dto.password, user.passwordHash)
+      : false;
 
     if (!user || !passwordValid) {
       await this.audit.record({
@@ -64,13 +73,19 @@ export class AuthService {
       throw new UnauthorizedException('Неверный логин или пароль');
     }
     if (!user.isActive) {
-      throw new ForbiddenException('Учётная запись отключена. Обратитесь к администратору');
+      throw new ForbiddenException(
+        'Учётная запись отключена. Обратитесь к администратору',
+      );
     }
 
     user.lastLoginAt = new Date();
     await user.save();
 
-    const tokens = await this.tokens.issuePair(user._id.toString(), user.role, meta);
+    const tokens = await this.tokens.issuePair(
+      user._id.toString(),
+      user.role,
+      meta,
+    );
     await this.audit.record({
       actor: { id: user._id.toString(), role: user.role },
       action: 'auth.staff.login',
@@ -89,7 +104,9 @@ export class AuthService {
     const existing = await this.users.findByEmail(email, true);
 
     if (existing && existing.emailVerifiedAt) {
-      throw new ConflictException('Почта уже зарегистрирована. Войдите или восстановите пароль');
+      throw new ConflictException(
+        'Почта уже зарегистрирована. Войдите или восстановите пароль',
+      );
     }
 
     const passwordHash = await hashPassword(dto.password);
@@ -164,13 +181,17 @@ export class AuthService {
     return { message: 'Код подтверждения отправлен на почту', email };
   }
 
-  async verifyCustomerRegistration(dto: VerifyEmailCodeDto, meta: RequestMeta): Promise<AuthResponse> {
+  async verifyCustomerRegistration(
+    dto: VerifyEmailCodeDto,
+    meta: RequestMeta,
+  ): Promise<AuthResponse> {
     const email = normalizeEmail(dto.email);
     await this.codes.verifyEmailCode(email, CODE_PURPOSES.REGISTER, dto.code);
 
     const user = await this.users.findByEmail(email);
     if (!user) throw new BadRequestException('Пользователь не найден');
-    if (user.role !== ROLES.CUSTOMER) throw new BadRequestException('Это не клиентский аккаунт');
+    if (user.role !== ROLES.CUSTOMER)
+      throw new BadRequestException('Это не клиентский аккаунт');
 
     if (!user.emailVerifiedAt) {
       user.emailVerifiedAt = new Date();
@@ -182,7 +203,11 @@ export class AuthService {
       await user.save();
     }
 
-    const tokens = await this.tokens.issuePair(user._id.toString(), user.role, meta);
+    const tokens = await this.tokens.issuePair(
+      user._id.toString(),
+      user.role,
+      meta,
+    );
     await this.audit.record({
       actor: { id: user._id.toString(), role: user.role },
       action: 'auth.customer.verify',
@@ -193,10 +218,15 @@ export class AuthService {
     return { ...tokens, user: toUserResponse(user) };
   }
 
-  async customerLogin(dto: CustomerLoginDto, meta: RequestMeta): Promise<AuthResponse> {
+  async customerLogin(
+    dto: CustomerLoginDto,
+    meta: RequestMeta,
+  ): Promise<AuthResponse> {
     const email = normalizeEmail(dto.email);
     const user = await this.users.findByEmail(email, true);
-    const passwordValid = user ? await verifyPassword(dto.password, user.passwordHash) : false;
+    const passwordValid = user
+      ? await verifyPassword(dto.password, user.passwordHash)
+      : false;
 
     if (!user || user.role !== ROLES.CUSTOMER || !passwordValid) {
       await this.audit.record({
@@ -212,7 +242,11 @@ export class AuthService {
     user.lastLoginAt = new Date();
     await user.save();
 
-    const tokens = await this.tokens.issuePair(user._id.toString(), user.role, meta);
+    const tokens = await this.tokens.issuePair(
+      user._id.toString(),
+      user.role,
+      meta,
+    );
     await this.audit.record({
       actor: { id: user._id.toString(), role: user.role },
       action: 'auth.customer.login',
@@ -228,7 +262,12 @@ export class AuthService {
     const normalized = normalizeEmail(email);
     const user = await this.users.findByEmail(normalized);
 
-    if (user && user.role === ROLES.CUSTOMER && user.isActive && user.emailVerifiedAt) {
+    if (
+      user &&
+      user.role === ROLES.CUSTOMER &&
+      user.isActive &&
+      user.emailVerifiedAt
+    ) {
       await this.codes.issueEmailCode(normalized, CODE_PURPOSES.LOGIN);
       await this.audit.record({
         actor: { id: user._id.toString(), role: user.role },
@@ -240,7 +279,10 @@ export class AuthService {
     return { message: 'Если почта зарегистрирована, код отправлен на неё' };
   }
 
-  async loginCustomerByCode(dto: VerifyEmailCodeDto, meta: RequestMeta): Promise<AuthResponse> {
+  async loginCustomerByCode(
+    dto: VerifyEmailCodeDto,
+    meta: RequestMeta,
+  ): Promise<AuthResponse> {
     const email = normalizeEmail(dto.email);
     await this.codes.verifyEmailCode(email, CODE_PURPOSES.LOGIN, dto.code);
 
@@ -254,7 +296,11 @@ export class AuthService {
     user.lastLoginAt = new Date();
     await user.save();
 
-    const tokens = await this.tokens.issuePair(user._id.toString(), user.role, meta);
+    const tokens = await this.tokens.issuePair(
+      user._id.toString(),
+      user.role,
+      meta,
+    );
     await this.audit.record({
       actor: { id: user._id.toString(), role: user.role },
       action: 'auth.customer.login',
@@ -283,7 +329,9 @@ export class AuthService {
     }
 
     // Одинаковый ответ, чтобы нельзя было перебором узнать наличие аккаунта.
-    return { message: 'Если почта зарегистрирована, письмо со ссылкой отправлено' };
+    return {
+      message: 'Если почта зарегистрирована, письмо со ссылкой отправлено',
+    };
   }
 
   async resetPassword(dto: ResetPasswordDto, meta: RequestMeta) {
@@ -307,7 +355,10 @@ export class AuthService {
   // Сессия
   // ---------------------------------------------------------------------------
 
-  async refresh(refreshToken: string, meta: RequestMeta): Promise<AuthResponse> {
+  async refresh(
+    refreshToken: string,
+    meta: RequestMeta,
+  ): Promise<AuthResponse> {
     const { tokens, userId } = await this.tokens.rotate(refreshToken, meta);
     const user = await this.users.findById(userId);
     return { ...tokens, user: toUserResponse(user) };

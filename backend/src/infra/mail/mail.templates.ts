@@ -55,7 +55,10 @@ const itemsTable = (items: OrderEmailItem[]): string => `
     .join('')}
 </table>`;
 
-export const verificationCodeEmail = (code: string, ttlMinutes: number): EmailContent => ({
+export const verificationCodeEmail = (
+  code: string,
+  ttlMinutes: number,
+): EmailContent => ({
   subject: 'Код подтверждения регистрации',
   html: layout(
     'Подтверждение почты',
@@ -66,7 +69,10 @@ export const verificationCodeEmail = (code: string, ttlMinutes: number): EmailCo
   text: `Код подтверждения: ${code}. Действует ${ttlMinutes} минут.`,
 });
 
-export const loginCodeEmail = (code: string, ttlMinutes: number): EmailContent => ({
+export const loginCodeEmail = (
+  code: string,
+  ttlMinutes: number,
+): EmailContent => ({
   subject: 'Код для входа',
   html: layout(
     'Вход по коду',
@@ -77,7 +83,10 @@ export const loginCodeEmail = (code: string, ttlMinutes: number): EmailContent =
   text: `Код для входа: ${code}. Действует ${ttlMinutes} минут.`,
 });
 
-export const passwordResetEmail = (resetUrl: string, ttlMinutes: number): EmailContent => ({
+export const passwordResetEmail = (
+  resetUrl: string,
+  ttlMinutes: number,
+): EmailContent => ({
   subject: 'Восстановление пароля',
   html: layout(
     'Восстановление пароля',
@@ -91,7 +100,9 @@ export const passwordResetEmail = (resetUrl: string, ttlMinutes: number): EmailC
   text: `Сброс пароля: ${resetUrl} (действует ${ttlMinutes} минут)`,
 });
 
-export const orderPlacedCustomerEmail = (order: OrderEmailData): EmailContent => ({
+export const orderPlacedCustomerEmail = (
+  order: OrderEmailData,
+): EmailContent => ({
   subject: `Заказ №${order.number} оформлен`,
   html: layout(
     `Спасибо за заказ, ${order.customerName}!`,
@@ -119,7 +130,10 @@ export const orderPlacedOwnerEmail = (order: OrderEmailData): EmailContent => ({
   text: `Новый заказ №${order.number} от ${order.customerName}. Итого: ${formatMinor(order.totalMinor)}.`,
 });
 
-export const loyaltyCardEmail = (cardNumber: string, customerName: string): EmailContent => ({
+export const loyaltyCardEmail = (
+  cardNumber: string,
+  customerName: string,
+): EmailContent => ({
   subject: 'Вам доступна карта лояльности',
   html: layout(
     'Карта лояльности активирована',

@@ -7,7 +7,10 @@ import { resolve } from 'path';
 import { randomUUID } from 'crypto';
 import { AppConfigService } from '../../config/app-config.service';
 import { CatalogController } from './catalog.public.controller';
-import { CategoriesController, ProductsController } from './catalog.admin.controller';
+import {
+  CategoriesController,
+  ProductsController,
+} from './catalog.admin.controller';
 import { UploadsController } from './uploads.controller';
 import { CategoriesService } from './categories.service';
 import { ProductsService } from './products.service';
@@ -52,7 +55,12 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
         limits: { fileSize: MAX_FILE_SIZE },
         fileFilter: (_request, file, callback) => {
           if (!ALLOWED_IMAGE_TYPES.test(file.mimetype)) {
-            callback(new BadRequestException('Допустимы только изображения: png, jpg, webp, gif, avif'), false);
+            callback(
+              new BadRequestException(
+                'Допустимы только изображения: png, jpg, webp, gif, avif',
+              ),
+              false,
+            );
             return;
           }
           callback(null, true);
@@ -60,7 +68,12 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
       }),
     }),
   ],
-  controllers: [CatalogController, CategoriesController, ProductsController, UploadsController],
+  controllers: [
+    CatalogController,
+    CategoriesController,
+    ProductsController,
+    UploadsController,
+  ],
   providers: [CategoriesService, ProductsService],
   exports: [CategoriesService, ProductsService, MongooseModule],
 })

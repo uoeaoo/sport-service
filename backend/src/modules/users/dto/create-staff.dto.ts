@@ -10,7 +10,10 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { ALL_PERMISSIONS, type PermissionCode } from '../../../common/constants/permissions';
+import {
+  ALL_PERMISSIONS,
+  type PermissionCode,
+} from '../../../common/constants/permissions';
 
 export class CreateStaffDto {
   @ApiProperty({ example: 'manager', minLength: 3, maxLength: 32 })
@@ -18,7 +21,8 @@ export class CreateStaffDto {
   @MinLength(3)
   @MaxLength(32)
   @Matches(/^[a-zA-Z0-9._-]+$/, {
-    message: 'Логин может содержать только латиницу, цифры, точку, дефис и подчёркивание',
+    message:
+      'Логин может содержать только латиницу, цифры, точку, дефис и подчёркивание',
   })
   login!: string;
 

@@ -1,7 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model, Types } from 'mongoose';
-import { paginate, offsetOf, PaginationQueryDto, type PaginatedResult } from '../../common/dto/pagination.dto';
+import {
+  paginate,
+  offsetOf,
+  PaginationQueryDto,
+  type PaginatedResult,
+} from '../../common/dto/pagination.dto';
 import { fromMinor } from '../../common/utils/money.util';
 import { slugify } from '../../common/utils/slug.util';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
@@ -10,7 +15,8 @@ import { AuditService } from '../audit/audit.service';
 import { Article, type ArticleDocument } from './schemas/article.schema';
 import type { CreateArticleDto, UpdateArticleDto } from './dto/content.dto';
 
-const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export interface ArticleResponse {
   id: string;
@@ -65,7 +71,8 @@ function toArticleResponse(doc: ArticleDocument): ArticleResponse {
 @Injectable()
 export class ArticlesService {
   constructor(
-    @InjectModel(Article.name) private readonly articleModel: Model<ArticleDocument>,
+    @InjectModel(Article.name)
+    private readonly articleModel: Model<ArticleDocument>,
     private readonly audit: AuditService,
   ) {}
 
@@ -91,11 +98,18 @@ export class ArticlesService {
       this.articleModel.countDocuments(filter).exec(),
     ]);
 
-    return paginate(docs.map(toArticleResponse), total, query.page, query.limit);
+    return paginate(
+      docs.map(toArticleResponse),
+      total,
+      query.page,
+      query.limit,
+    );
   }
 
   async getBySlug(slug: string, publicOnly: boolean): Promise<ArticleResponse> {
-    const filter: Record<string, unknown> = isValidObjectId(slug) ? { _id: slug } : { slug };
+    const filter: Record<string, unknown> = isValidObjectId(slug)
+      ? { _id: slug }
+      : { slug };
     if (publicOnly) filter.isPublished = true;
     const doc = await this.articleModel
       .findOne(filter)
@@ -117,10 +131,15 @@ export class ArticlesService {
       shortDescription: dto.shortDescription ?? null,
       coverUrl: dto.coverUrl ?? null,
       isPublished: dto.isPublished ?? true,
-      recommendedProducts: (dto.recommendedProductIds ?? []).map((id) => new Types.ObjectId(id)),
+      recommendedProducts: (dto.recommendedProductIds ?? []).map(
+        (id) => new Types.ObjectId(id),
+      ),
     });
 
-    await created.populate('recommendedProducts', 'name slug priceMinor images');
+    await created.populate(
+      'recommendedProducts',
+      'name slug priceMinor images',
+    );
     await this.audit.record({
       actor,
       action: 'article.create',
@@ -141,11 +160,14 @@ export class ArticlesService {
     const doc = await this.getDocument(id);
     if (dto.title !== undefined) doc.title = dto.title.trim();
     if (dto.content !== undefined) doc.content = dto.content;
-    if (dto.shortDescription !== undefined) doc.shortDescription = dto.shortDescription;
+    if (dto.shortDescription !== undefined)
+      doc.shortDescription = dto.shortDescription;
     if (dto.coverUrl !== undefined) doc.coverUrl = dto.coverUrl;
     if (dto.isPublished !== undefined) doc.isPublished = dto.isPublished;
     if (dto.recommendedProductIds !== undefined) {
-      doc.recommendedProducts = dto.recommendedProductIds.map((productId) => new Types.ObjectId(productId));
+      doc.recommendedProducts = dto.recommendedProductIds.map(
+        (productId) => new Types.ObjectId(productId),
+      );
     }
     await doc.save();
     await doc.populate('recommendedProducts', 'name slug priceMinor images');
@@ -161,7 +183,11 @@ export class ArticlesService {
     return toArticleResponse(doc);
   }
 
-  async remove(id: string, actor: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+  async remove(
+    id: string,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
     const doc = await this.getDocument(id);
     await doc.deleteOne();
     await this.audit.record({

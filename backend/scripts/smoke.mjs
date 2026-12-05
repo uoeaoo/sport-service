@@ -5,7 +5,7 @@
  *
  * Запуск: npm run smoke (после npm run build)
  */
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -64,7 +64,10 @@ async function run() {
   // SMOKE_MONGO_URI позволяет прогнать сценарий на внешней базе (например, Atlas).
   // Без него поднимается in-memory MongoDB.
   const externalUri = process.env.SMOKE_MONGO_URI;
-  const mongo = externalUri ? null : await MongoMemoryServer.create({ instance: { dbName: 'shop' } });
+  // Replica set нужен для транзакций (резерв склада + создание заказа).
+  const mongo = externalUri
+    ? null
+    : await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   const mongoUri = externalUri ?? mongo.getUri('shop');
   if (externalUri) {
     console.log(`MongoDB: ${externalUri.replace(/\/\/([^:]+):([^@]+)@/, '//$1:***@')}`);

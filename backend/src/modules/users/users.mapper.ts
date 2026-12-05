@@ -41,7 +41,8 @@ export function toUserResponse(user: UserDocument): UserResponse {
     permissions: user.permissions ?? [],
     personalDataConsent: user.personalDataConsent ?? false,
     personalDataConsentAt: user.personalDataConsentAt ?? null,
-    personalDataConsentPolicyVersion: user.personalDataConsentPolicyVersion ?? null,
+    personalDataConsentPolicyVersion:
+      user.personalDataConsentPolicyVersion ?? null,
     lastLoginAt: user.lastLoginAt ?? null,
     createdAt: (user as unknown as { createdAt?: Date }).createdAt,
     updatedAt: (user as unknown as { updatedAt?: Date }).updatedAt,
@@ -54,6 +55,8 @@ export function displayName(user: {
   middleName?: string | null;
   email?: string | null;
 }): string {
-  const parts = [user.lastName, user.firstName, user.middleName].filter(Boolean);
+  const parts = [user.lastName, user.firstName, user.middleName].filter(
+    Boolean,
+  );
   return parts.length > 0 ? parts.join(' ') : (user.email ?? 'Клиент');
 }

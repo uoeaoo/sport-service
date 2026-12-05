@@ -18,7 +18,12 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
-import { ORDER_STATUSES, PAYMENT_STATUSES, type OrderStatus, type PaymentStatus } from '../schemas/order.schema';
+import {
+  ORDER_STATUSES,
+  PAYMENT_STATUSES,
+  type OrderStatus,
+  type PaymentStatus,
+} from '../schemas/order.schema';
 
 export class CreateOrderItemDto {
   @ApiProperty()
@@ -49,7 +54,9 @@ export class CreateOrderDto {
   @IsMongoId()
   deliveryMethodId!: string;
 
-  @ApiPropertyOptional({ description: 'Обязателен, если метод доставки — не самовывоз' })
+  @ApiPropertyOptional({
+    description: 'Обязателен, если метод доставки — не самовывоз',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -66,7 +73,10 @@ export class CreateOrderDto {
     description: 'Согласие на обработку персональных данных (обязательно)',
   })
   @IsBoolean()
-  @Equals(true, { message: 'Для оформления заказа требуется согласие на обработку персональных данных' })
+  @Equals(true, {
+    message:
+      'Для оформления заказа требуется согласие на обработку персональных данных',
+  })
   personalDataConsent!: boolean;
 }
 
@@ -93,7 +103,9 @@ export class QueryOrdersDto extends PaginationQueryDto {
   @IsIn(Object.values(PAYMENT_STATUSES))
   paymentStatus?: PaymentStatus;
 
-  @ApiPropertyOptional({ description: 'Номер заказа, почта, телефон или имя клиента' })
+  @ApiPropertyOptional({
+    description: 'Номер заказа, почта, телефон или имя клиента',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(120)
@@ -112,7 +124,10 @@ export class CreateDeliveryMethodDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiPropertyOptional({ default: false, description: 'Самовывоз — адрес не требуется' })
+  @ApiPropertyOptional({
+    default: false,
+    description: 'Самовывоз — адрес не требуется',
+  })
   @IsOptional()
   @IsBoolean()
   isPickup?: boolean;
@@ -132,7 +147,9 @@ export class CreateDeliveryMethodDto {
   sortOrder?: number;
 }
 
-export class UpdateDeliveryMethodDto extends PartialType(CreateDeliveryMethodDto) {}
+export class UpdateDeliveryMethodDto extends PartialType(
+  CreateDeliveryMethodDto,
+) {}
 
 export class CreatePaymentMethodDto {
   @ApiProperty({ example: 'Оплата при получении' })
@@ -154,4 +171,6 @@ export class CreatePaymentMethodDto {
   sortOrder?: number;
 }
 
-export class UpdatePaymentMethodDto extends PartialType(CreatePaymentMethodDto) {}
+export class UpdatePaymentMethodDto extends PartialType(
+  CreatePaymentMethodDto,
+) {}

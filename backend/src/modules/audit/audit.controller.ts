@@ -6,7 +6,10 @@ import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { PERMISSIONS } from '../../common/constants/permissions';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { AuditService } from './audit.service';
-import { AUDIT_CATEGORIES, type AuditCategory } from './schemas/audit-log.schema';
+import {
+  AUDIT_CATEGORIES,
+  type AuditCategory,
+} from './schemas/audit-log.schema';
 
 class AuditQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'ID пользователя' })

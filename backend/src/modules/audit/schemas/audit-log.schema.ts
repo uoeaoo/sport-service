@@ -16,9 +16,13 @@ export const AUDIT_CATEGORIES = {
   GENERAL: 'GENERAL',
 } as const;
 
-export type AuditCategory = (typeof AUDIT_CATEGORIES)[keyof typeof AUDIT_CATEGORIES];
+export type AuditCategory =
+  (typeof AUDIT_CATEGORIES)[keyof typeof AUDIT_CATEGORIES];
 
-@Schema({ timestamps: { createdAt: true, updatedAt: false }, collection: 'audit_logs' })
+@Schema({
+  timestamps: { createdAt: true, updatedAt: false },
+  collection: 'audit_logs',
+})
 export class AuditLog {
   @Prop({ type: Types.ObjectId, ref: 'User', default: null, index: true })
   userId?: Types.ObjectId | null;

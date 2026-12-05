@@ -1,7 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model, Types } from 'mongoose';
-import { paginate, offsetOf, PaginationQueryDto, type PaginatedResult } from '../../common/dto/pagination.dto';
+import {
+  paginate,
+  offsetOf,
+  PaginationQueryDto,
+  type PaginatedResult,
+} from '../../common/dto/pagination.dto';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import { AuditService } from '../audit/audit.service';
@@ -23,7 +32,10 @@ export interface PromotionResponse {
   updatedAt?: Date;
 }
 
-function computeStatus(doc: PromotionDocument, now = Date.now()): PromotionStatus {
+function computeStatus(
+  doc: PromotionDocument,
+  now = Date.now(),
+): PromotionStatus {
   if (!doc.isActive) return 'DISABLED';
   if (doc.startsAt.getTime() > now) return 'UPCOMING';
   if (doc.endsAt.getTime() < now) return 'EXPIRED';
@@ -51,7 +63,8 @@ function toPromotionResponse(doc: PromotionDocument): PromotionResponse {
 @Injectable()
 export class PromotionsService {
   constructor(
-    @InjectModel(Promotion.name) private readonly promotionModel: Model<PromotionDocument>,
+    @InjectModel(Promotion.name)
+    private readonly promotionModel: Model<PromotionDocument>,
     private readonly audit: AuditService,
   ) {}
 
@@ -70,7 +83,10 @@ export class PromotionsService {
     const filter: Record<string, unknown> = {};
     if (query.isActive !== undefined) filter.isActive = query.isActive;
     if (query.search?.trim()) {
-      filter.name = new RegExp(query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.name = new RegExp(
+        query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        'i',
+      );
     }
 
     const [docs, total] = await Promise.all([
@@ -82,7 +98,12 @@ export class PromotionsService {
         .exec(),
       this.promotionModel.countDocuments(filter).exec(),
     ]);
-    return paginate(docs.map(toPromotionResponse), total, query.page, query.limit);
+    return paginate(
+      docs.map(toPromotionResponse),
+      total,
+      query.page,
+      query.limit,
+    );
   }
 
   async create(
@@ -128,7 +149,9 @@ export class PromotionsService {
       throw new BadRequestException('Некорректные даты акции');
     }
     if (endsAt.getTime() <= startsAt.getTime()) {
-      throw new BadRequestException('Дата окончания должна быть позже даты начала');
+      throw new BadRequestException(
+        'Дата окончания должна быть позже даты начала',
+      );
     }
 
     if (dto.name !== undefined) doc.name = dto.name.trim();
@@ -155,7 +178,11 @@ export class PromotionsService {
     return toPromotionResponse(doc);
   }
 
-  async remove(id: string, actor: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+  async remove(
+    id: string,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
     const doc = await this.getDocument(id);
     await doc.deleteOne();
     await this.audit.record({
@@ -174,14 +201,19 @@ export class PromotionsService {
     return doc;
   }
 
-  private parseDates(startsAtRaw: string, endsAtRaw: string): { startsAt: Date; endsAt: Date } {
+  private parseDates(
+    startsAtRaw: string,
+    endsAtRaw: string,
+  ): { startsAt: Date; endsAt: Date } {
     const startsAt = new Date(startsAtRaw);
     const endsAt = new Date(endsAtRaw);
     if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) {
       throw new BadRequestException('Некорректные даты акции');
     }
     if (endsAt.getTime() <= startsAt.getTime()) {
-      throw new BadRequestException('Дата окончания должна быть позже даты начала');
+      throw new BadRequestException(
+        'Дата окончания должна быть позже даты начала',
+      );
     }
     return { startsAt, endsAt };
   }

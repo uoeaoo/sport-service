@@ -38,10 +38,16 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     label: 'Каталог',
     permissions: [
       { code: PERMISSIONS.PRODUCTS_READ, label: 'Просмотр товаров' },
-      { code: PERMISSIONS.PRODUCTS_WRITE, label: 'Создание и редактирование товаров' },
+      {
+        code: PERMISSIONS.PRODUCTS_WRITE,
+        label: 'Создание и редактирование товаров',
+      },
       { code: PERMISSIONS.PRODUCTS_DELETE, label: 'Удаление товаров' },
       { code: PERMISSIONS.CATEGORIES_READ, label: 'Просмотр категорий' },
-      { code: PERMISSIONS.CATEGORIES_WRITE, label: 'Создание и редактирование категорий' },
+      {
+        code: PERMISSIONS.CATEGORIES_WRITE,
+        label: 'Создание и редактирование категорий',
+      },
     ],
   },
   {
@@ -57,7 +63,10 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     label: 'Клиенты',
     permissions: [
       { code: PERMISSIONS.CUSTOMERS_READ, label: 'Просмотр клиентов' },
-      { code: PERMISSIONS.CUSTOMERS_WRITE, label: 'Редактирование клиентов и карт лояльности' },
+      {
+        code: PERMISSIONS.CUSTOMERS_WRITE,
+        label: 'Редактирование клиентов и карт лояльности',
+      },
     ],
   },
   {
@@ -65,15 +74,24 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     label: 'Контент',
     permissions: [
       { code: PERMISSIONS.CONTENT_READ, label: 'Просмотр статей и акций' },
-      { code: PERMISSIONS.CONTENT_WRITE, label: 'Создание и редактирование статей и акций' },
+      {
+        code: PERMISSIONS.CONTENT_WRITE,
+        label: 'Создание и редактирование статей и акций',
+      },
     ],
   },
   {
     key: 'settings',
     label: 'Настройки',
     permissions: [
-      { code: PERMISSIONS.METHODS_READ, label: 'Просмотр методов доставки и оплаты' },
-      { code: PERMISSIONS.METHODS_WRITE, label: 'Изменение методов доставки и оплаты' },
+      {
+        code: PERMISSIONS.METHODS_READ,
+        label: 'Просмотр методов доставки и оплаты',
+      },
+      {
+        code: PERMISSIONS.METHODS_WRITE,
+        label: 'Изменение методов доставки и оплаты',
+      },
       { code: PERMISSIONS.USERS_READ, label: 'Просмотр сотрудников' },
       { code: PERMISSIONS.USERS_WRITE, label: 'Управление сотрудниками' },
       { code: PERMISSIONS.AUDIT_READ, label: 'Просмотр журнала действий' },

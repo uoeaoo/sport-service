@@ -5,7 +5,10 @@ import { slugify } from '../../common/utils/slug.util';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
 import { AuditService } from '../audit/audit.service';
-import { LegalDocument, type LegalDocumentDocument } from './schemas/legal-document.schema';
+import {
+  LegalDocument,
+  type LegalDocumentDocument,
+} from './schemas/legal-document.schema';
 import { sanitizeLegalHtml } from './legal.sanitizer';
 import {
   toLegalDocumentResponse,
@@ -13,7 +16,10 @@ import {
   type LegalDocumentResponse,
   type LegalListItem,
 } from './legal.mapper';
-import type { CreateLegalDocumentDto, UpdateLegalDocumentDto } from './dto/legal.dto';
+import type {
+  CreateLegalDocumentDto,
+  UpdateLegalDocumentDto,
+} from './dto/legal.dto';
 
 @Injectable()
 export class LegalService {
@@ -98,7 +104,8 @@ export class LegalService {
     }
     if (dto.isVisible !== undefined) doc.isVisible = dto.isVisible;
     if (dto.sortOrder !== undefined) doc.sortOrder = dto.sortOrder;
-    if (dto.isConsentDocument !== undefined) doc.isConsentDocument = dto.isConsentDocument;
+    if (dto.isConsentDocument !== undefined)
+      doc.isConsentDocument = dto.isConsentDocument;
     await doc.save();
 
     if (doc.isConsentDocument) {
@@ -120,7 +127,11 @@ export class LegalService {
     return toLegalDocumentResponse(doc);
   }
 
-  async remove(id: string, actor: AuthenticatedUser, meta: RequestMeta): Promise<void> {
+  async remove(
+    id: string,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
     const doc = await this.findDocument(id);
     await doc.deleteOne();
     await this.audit.record({
@@ -134,7 +145,10 @@ export class LegalService {
   }
 
   /** Документ, на который ссылается согласие на обработку ПДн. */
-  async getConsentDocument(): Promise<{ slug: string; version: number } | null> {
+  async getConsentDocument(): Promise<{
+    slug: string;
+    version: number;
+  } | null> {
     const doc = await this.legalModel
       .findOne({ isConsentDocument: true, isVisible: true })
       .sort({ updatedAt: -1 })

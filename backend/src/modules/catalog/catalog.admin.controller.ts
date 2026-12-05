@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PERMISSIONS } from '../../common/constants/permissions';
@@ -7,7 +17,12 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import { requestMeta } from '../../common/utils/request-meta.util';
 import { CategoriesService } from './categories.service';
-import { CreateCategoryDto, CreateSubcategoryDto, UpdateCategoryDto, UpdateSubcategoryDto } from './dto/category.dto';
+import {
+  CreateCategoryDto,
+  CreateSubcategoryDto,
+  UpdateCategoryDto,
+  UpdateSubcategoryDto,
+} from './dto/category.dto';
 import { ProductsService } from './products.service';
 import { CreateProductDto, UpdateProductDto } from './dto/product.dto';
 import { QueryProductsDto } from './dto/query-products.dto';
@@ -32,7 +47,11 @@ export class CategoriesController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.categoriesService.createCategory(dto, actor, requestMeta(request));
+    return this.categoriesService.createCategory(
+      dto,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Patch(':id')
@@ -43,7 +62,12 @@ export class CategoriesController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.categoriesService.updateCategory(id, dto, actor, requestMeta(request));
+    return this.categoriesService.updateCategory(
+      id,
+      dto,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Delete(':id')
@@ -53,7 +77,11 @@ export class CategoriesController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.categoriesService.deleteCategory(id, actor, requestMeta(request));
+    return this.categoriesService.deleteCategory(
+      id,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Post(':categoryId/subcategories')
@@ -64,7 +92,12 @@ export class CategoriesController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.categoriesService.createSubcategory(categoryId, dto, actor, requestMeta(request));
+    return this.categoriesService.createSubcategory(
+      categoryId,
+      dto,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Patch('subcategories/:id')
@@ -75,7 +108,12 @@ export class CategoriesController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.categoriesService.updateSubcategory(id, dto, actor, requestMeta(request));
+    return this.categoriesService.updateSubcategory(
+      id,
+      dto,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Delete('subcategories/:id')
@@ -85,7 +123,11 @@ export class CategoriesController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.categoriesService.deleteSubcategory(id, actor, requestMeta(request));
+    return this.categoriesService.deleteSubcategory(
+      id,
+      actor,
+      requestMeta(request),
+    );
   }
 }
 

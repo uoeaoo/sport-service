@@ -202,3 +202,48 @@ export interface PaymentMethod {
   isActive: boolean
   sortOrder: number
 }
+
+export interface StaffUser {
+  id: string
+  role: 'ADMIN' | 'STAFF' | 'CUSTOMER'
+  login: string | null
+  email: string | null
+  firstName: string | null
+  lastName: string | null
+  middleName: string | null
+  phone: string | null
+  deliveryAddress: string | null
+  isActive: boolean
+  emailVerifiedAt: string | null
+  loyaltyMember: boolean
+  loyaltyCardNumber: string | null
+  permissions: string[]
+  lastLoginAt: string | null
+  createdAt?: string
+}
+
+export interface PermissionItem {
+  code: string
+  label: string
+}
+
+export interface PermissionGroup {
+  key: string
+  label: string
+  permissions: PermissionItem[]
+}
+
+export interface AuditLogItem {
+  id: string
+  userId: string | null
+  userRole: string | null
+  category: string
+  action: string
+  entity: string | null
+  entityId: string | null
+  meta: Record<string, unknown> | null
+  ip: string | null
+  userAgent: string | null
+  createdAt: string
+  expiresAt: string
+}

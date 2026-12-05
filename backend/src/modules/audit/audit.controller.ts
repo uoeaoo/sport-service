@@ -6,6 +6,7 @@ import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { PERMISSIONS } from '../../common/constants/permissions';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { AuditService } from './audit.service';
+import { ROLES, type Role } from '../../common/types/auth.types';
 import {
   AUDIT_CATEGORIES,
   type AuditCategory,
@@ -26,6 +27,11 @@ class AuditQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsIn(Object.values(AUDIT_CATEGORIES))
   category?: AuditCategory;
+
+  @ApiPropertyOptional({ enum: Object.values(ROLES) })
+  @IsOptional()
+  @IsIn(Object.values(ROLES))
+  userRole?: Role;
 }
 
 @ApiTags('audit')

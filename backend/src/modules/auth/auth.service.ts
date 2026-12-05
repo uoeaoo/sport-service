@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { ROLES } from '../../common/types/auth.types';
+import { ROLES, type AuthenticatedUser } from '../../common/types/auth.types';
 import { hashPassword, verifyPassword } from '../../common/utils/password.util';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
 import { AuditService } from '../audit/audit.service';
@@ -367,6 +367,24 @@ export class AuthService {
   async logout(refreshToken: string): Promise<{ message: string }> {
     await this.tokens.revoke(refreshToken);
     return { message: 'Вы вышли из системы' };
+  }
+
+  async revokeUserSessions(
+    userId: string,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<{ message: string }> {
+    const user = await this.users.findById(userId);
+    await this.tokens.revokeAllForUser(userId);
+    await this.audit.record({
+      actor,
+      action: 'user.sessions.revoke',
+      entity: 'user',
+      entityId: userId,
+      meta: { login: user.login ?? null },
+      ...meta,
+    });
+    return { message: 'Все сессии пользователя завершены' };
   }
 
   async me(userId: string): Promise<UserResponse> {

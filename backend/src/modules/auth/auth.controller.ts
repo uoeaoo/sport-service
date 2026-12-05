@@ -137,13 +137,19 @@ export class AuthController {
   @RequirePermissions(PERMISSIONS.USERS_WRITE)
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Завершить все сессии пользователя (только администратор)' })
+  @ApiOperation({
+    summary: 'Завершить все сессии пользователя (только администратор)',
+  })
   revokeSessions(
     @Param('userId') userId: string,
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.authService.revokeUserSessions(userId, actor, requestMeta(request));
+    return this.authService.revokeUserSessions(
+      userId,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Get('me')

@@ -10,6 +10,9 @@
   import ProductsPage from './routes/catalog/ProductsPage.svelte';
   import CategoriesPage from './routes/catalog/CategoriesPage.svelte';
   import SubcategoriesPage from './routes/catalog/SubcategoriesPage.svelte';
+  import ArticlesPage from './routes/content/ArticlesPage.svelte';
+  import LegalPage from './routes/content/LegalPage.svelte';
+  import PromotionsPage from './routes/content/PromotionsPage.svelte';
   import EmptyState from './lib/components/common/EmptyState.svelte';
 
   let ready = $state(false);
@@ -33,9 +36,9 @@
     '/products': { title: 'Товары', component: ProductsPage },
     '/categories': { title: 'Категории', component: CategoriesPage },
     '/subcategories': { title: 'Подкатегории', component: SubcategoriesPage },
-    '/articles': { title: 'Статьи' },
-    '/legal': { title: 'Юридическая информация' },
-    '/promotions': { title: 'Акции' },
+    '/articles': { title: 'Статьи', component: ArticlesPage },
+    '/legal': { title: 'Юридическая информация', component: LegalPage },
+    '/promotions': { title: 'Акции', component: PromotionsPage },
     '/orders': { title: 'Заказы' },
     '/customers': { title: 'Клиенты' },
     '/users': { title: 'Пользователи' },

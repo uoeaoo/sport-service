@@ -5,6 +5,7 @@
     description?: string;
     disabled?: boolean;
     name?: string;
+    onchange?: (checked: boolean) => void;
   }
 
   let {
@@ -13,6 +14,7 @@
     description,
     disabled = false,
     name,
+    onchange,
   }: Props = $props();
 </script>
 
@@ -27,7 +29,9 @@
     {disabled}
     {name}
     onclick={() => {
-      if (!disabled) checked = !checked;
+      if (disabled) return;
+      checked = !checked;
+      onchange?.(checked);
     }}
   >
     <span class="switch__thumb"></span>

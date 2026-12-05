@@ -13,6 +13,9 @@
   import ArticlesPage from './routes/content/ArticlesPage.svelte';
   import LegalPage from './routes/content/LegalPage.svelte';
   import PromotionsPage from './routes/content/PromotionsPage.svelte';
+  import OrdersPage from './routes/operations/OrdersPage.svelte';
+  import DeliveryMethodsPage from './routes/operations/DeliveryMethodsPage.svelte';
+  import PaymentMethodsPage from './routes/operations/PaymentMethodsPage.svelte';
   import EmptyState from './lib/components/common/EmptyState.svelte';
 
   let ready = $state(false);
@@ -39,12 +42,12 @@
     '/articles': { title: 'Статьи', component: ArticlesPage },
     '/legal': { title: 'Юридическая информация', component: LegalPage },
     '/promotions': { title: 'Акции', component: PromotionsPage },
-    '/orders': { title: 'Заказы' },
+    '/orders': { title: 'Заказы', component: OrdersPage },
     '/customers': { title: 'Клиенты' },
     '/users': { title: 'Пользователи' },
     '/logs': { title: 'Логи' },
-    '/delivery-methods': { title: 'Методы доставки' },
-    '/payment-methods': { title: 'Методы оплаты' },
+    '/delivery-methods': { title: 'Методы доставки', component: DeliveryMethodsPage },
+    '/payment-methods': { title: 'Методы оплаты', component: PaymentMethodsPage },
     '/loyalty-cards': { title: 'Карты лояльности' },
   };
 

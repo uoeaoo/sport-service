@@ -143,3 +143,62 @@ export interface Promotion {
   createdAt?: string
   updatedAt?: string
 }
+
+export type OrderStatus = 'PLACED' | 'ACCEPTED' | 'ASSEMBLED' | 'SHIPPED' | 'COMPLETED' | 'CANCELLED'
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED'
+
+export interface OrderItemView {
+  productId: string | null
+  name: string
+  price: number
+  quantity: number
+  total: number
+}
+
+export interface OrderCustomer {
+  id: string
+  name: string
+  email: string | null
+  phone: string | null
+}
+
+export interface Order {
+  id: string
+  number: string
+  status: OrderStatus
+  paymentStatus: PaymentStatus
+  items: OrderItemView[]
+  subtotal: number
+  discount: number
+  deliveryCost: number
+  total: number
+  deliveryIsPickup: boolean
+  deliveryAddress: string | null
+  comment: string | null
+  customerId: string
+  customer: OrderCustomer | null
+  paymentMethod: { id: string; name: string } | null
+  deliveryMethod: { id: string; name: string } | null
+  statusHistory: { status: string; changedAt: string }[]
+  personalDataConsent: boolean
+  personalDataConsentAt: string | null
+  personalDataConsentPolicyVersion: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface DeliveryMethod {
+  id: string
+  name: string
+  isActive: boolean
+  isPickup: boolean
+  price: number
+  sortOrder: number
+}
+
+export interface PaymentMethod {
+  id: string
+  name: string
+  isActive: boolean
+  sortOrder: number
+}

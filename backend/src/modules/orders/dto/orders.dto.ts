@@ -110,6 +110,11 @@ export class QueryOrdersDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(120)
   search?: string;
+
+  @ApiPropertyOptional({ description: 'Только заказы конкретного клиента' })
+  @IsOptional()
+  @IsMongoId()
+  customerId?: string;
 }
 
 export class CreateDeliveryMethodDto {

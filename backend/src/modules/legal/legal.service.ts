@@ -93,7 +93,7 @@ export class LegalService {
       // Версия = редакция текста: меняется только при изменении содержимого.
       if (content !== doc.content) {
         doc.content = content;
-        doc.version += 1;
+        doc.version = (doc.version ?? 0) + 1;
       }
     }
     if (dto.isVisible !== undefined) doc.isVisible = dto.isVisible;

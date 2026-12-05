@@ -23,8 +23,8 @@ export function toLegalListItem(doc: LegalDocumentDocument): LegalListItem {
     slug: doc.slug,
     isVisible: doc.isVisible,
     sortOrder: doc.sortOrder,
-    version: doc.version,
-    isConsentDocument: doc.isConsentDocument,
+    version: doc.version ?? 1,
+    isConsentDocument: doc.isConsentDocument ?? false,
     createdAt: (doc as unknown as { createdAt?: Date }).createdAt,
     updatedAt: (doc as unknown as { updatedAt?: Date }).updatedAt,
   };

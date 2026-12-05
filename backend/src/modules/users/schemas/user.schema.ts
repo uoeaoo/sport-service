@@ -51,6 +51,20 @@ export class User {
   @Prop({ type: [String], default: [] })
   permissions!: string[];
 
+  /** Согласие на обработку персональных данных (152-ФЗ). */
+  @Prop({ type: Boolean, default: false })
+  personalDataConsent!: boolean;
+
+  @Prop({ type: Date, default: null })
+  personalDataConsentAt?: Date | null;
+
+  /** IP, с которого проставлена галочка — доказательство для проверок. */
+  @Prop({ type: String, default: null })
+  personalDataConsentIp?: string | null;
+
+  @Prop({ type: String, default: null })
+  personalDataConsentPolicyVersion?: string | null;
+
   @Prop({ type: Date, default: null })
   lastLoginAt?: Date | null;
 }

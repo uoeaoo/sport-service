@@ -1,11 +1,12 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsMongoId, IsOptional, IsString } from 'class-validator';
+import { IsIn, IsMongoId, IsOptional, IsString } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { PERMISSIONS } from '../../common/constants/permissions';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { AuditService } from './audit.service';
+import { AUDIT_CATEGORIES, type AuditCategory } from './schemas/audit-log.schema';
 
 class AuditQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'ID пользователя' })
@@ -17,6 +18,11 @@ class AuditQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsString()
   action?: string;
+
+  @ApiPropertyOptional({ enum: Object.values(AUDIT_CATEGORIES) })
+  @IsOptional()
+  @IsIn(Object.values(AUDIT_CATEGORIES))
+  category?: AuditCategory;
 }
 
 @ApiTags('audit')
@@ -35,6 +41,7 @@ export class AuditController {
         id: log._id.toString(),
         userId: log.userId ? log.userId.toString() : null,
         userRole: log.userRole,
+        category: log.category,
         action: log.action,
         entity: log.entity,
         entityId: log.entityId,
@@ -42,6 +49,7 @@ export class AuditController {
         ip: log.ip,
         userAgent: log.userAgent,
         createdAt: log.createdAt,
+        expiresAt: log.expiresAt,
       })),
     };
   }

@@ -15,6 +15,8 @@ import { AuditService } from '../audit/audit.service';
 import { ProductsService } from '../catalog/products.service';
 import { PRODUCT_STATUSES } from '../catalog/schemas/product.schema';
 import { MailService } from '../../infra/mail/mail.service';
+import { AppConfigService } from '../../config/app-config.service';
+import { AUDIT_CATEGORIES } from '../audit/schemas/audit-log.schema';
 import { User, type UserDocument } from '../users/schemas/user.schema';
 import { MethodsService } from './methods.service';
 import { toOrderResponse, type OrderResponse } from './orders.mapper';
@@ -57,6 +59,7 @@ export class OrdersService {
     private readonly methods: MethodsService,
     private readonly mail: MailService,
     private readonly audit: AuditService,
+    private readonly config: AppConfigService,
   ) {}
 
   async create(
@@ -134,6 +137,9 @@ export class OrdersService {
         deliveryIsPickup: delivery.isPickup,
         deliveryAddress: delivery.isPickup ? null : address,
         comment: dto.comment ?? null,
+        personalDataConsent: dto.personalDataConsent,
+        personalDataConsentAt: new Date(),
+        personalDataConsentPolicyVersion: this.config.audit.policyVersion,
         status: ORDER_STATUSES.PLACED,
         paymentStatus: PAYMENT_STATUSES.PENDING,
         statusHistory: [
@@ -159,6 +165,22 @@ export class OrdersService {
         address: delivery.isPickup ? null : address,
       };
 
+      // Согласие фиксируем отдельной записью: её срок хранения больше, чем у журнала безопасности.
+      await this.audit.record({
+        actor: { id: customer._id.toString(), role: customer.role },
+        action: 'consent.personal_data.granted',
+        category: AUDIT_CATEGORIES.CONSENT,
+        entity: 'order',
+        entityId: order._id.toString(),
+        meta: {
+          granted: true,
+          policyVersion: this.config.audit.policyVersion,
+          source: 'order',
+          orderNumber: order.number,
+        },
+        ...meta,
+      });
+
       if (customer.email) {
         await this.mail.sendOrderToCustomer(customer.email, emailData);
       }
@@ -167,9 +189,15 @@ export class OrdersService {
       await this.audit.record({
         actor: { id: customer._id.toString(), role: customer.role },
         action: 'order.create',
+        category: AUDIT_CATEGORIES.SECURITY,
         entity: 'order',
         entityId: order._id.toString(),
-        meta: { number: order.number, totalMinor },
+        meta: {
+          number: order.number,
+          totalMinor,
+          personalDataConsent: dto.personalDataConsent,
+          policyVersion: this.config.audit.policyVersion,
+        },
         ...meta,
       });
 

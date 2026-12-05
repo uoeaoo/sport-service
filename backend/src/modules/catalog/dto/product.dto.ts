@@ -15,7 +15,10 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { PRODUCT_STATUSES, type ProductStatus } from '../schemas/product.schema';
+import {
+  PRODUCT_STATUSES,
+  type ProductStatus,
+} from '../schemas/product.schema';
 
 const IMAGE_PATTERN = /^(https?:\/\/\S+|\/uploads\/\S+)$/;
 
@@ -52,7 +55,10 @@ export class CreateProductDto {
   @Max(100)
   discountPercent?: number;
 
-  @ApiPropertyOptional({ example: 5, description: 'Скидка по карте лояльности, %' })
+  @ApiPropertyOptional({
+    example: 5,
+    description: 'Скидка по карте лояльности, %',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 0 })
@@ -83,7 +89,10 @@ export class CreateProductDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(12)
-  @Matches(IMAGE_PATTERN, { each: true, message: 'Изображение должно быть URL или путём /uploads/...' })
+  @Matches(IMAGE_PATTERN, {
+    each: true,
+    message: 'Изображение должно быть URL или путём /uploads/...',
+  })
   images?: string[];
 }
 

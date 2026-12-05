@@ -25,6 +25,9 @@ jobs:
       - name: Установка зависимостей
         run: npm ci
 
+      - name: Линт
+        run: npm run lint:check
+
       - name: Сборка
         run: npm run build
 
@@ -60,6 +63,9 @@ jobs:
 
       - name: Проверка типов (svelte-check + tsc)
         run: npm run check
+
+      - name: Линт
+        run: npm run lint:check
 
       - name: Сборка
         run: npm run build

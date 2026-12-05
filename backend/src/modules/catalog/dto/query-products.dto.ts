@@ -1,10 +1,26 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsMongoId, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import {
+  IsIn,
+  IsMongoId,
+  IsNumber,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto';
-import { PRODUCT_STATUSES, type ProductStatus } from '../schemas/product.schema';
+import {
+  PRODUCT_STATUSES,
+  type ProductStatus,
+} from '../schemas/product.schema';
 
-export const PRODUCT_SORTS = ['new', 'price_asc', 'price_desc', 'name'] as const;
+export const PRODUCT_SORTS = [
+  'new',
+  'price_asc',
+  'price_desc',
+  'name',
+] as const;
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 
 export class QueryProductsDto extends PaginationQueryDto {

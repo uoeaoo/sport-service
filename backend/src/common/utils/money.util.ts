@@ -12,4 +12,6 @@ export const toMinor = (rubles: number): number => {
 export const fromMinor = (minor: number): number => Math.round(minor) / 100;
 
 export const formatMinor = (minor: number): string =>
-  new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(fromMinor(minor));
+  new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(
+    fromMinor(minor),
+  );

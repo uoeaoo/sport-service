@@ -8,23 +8,41 @@ describe('catalog.mapper', () => {
     });
 
     it('применяет обычную скидку', () => {
-      expect(finalPriceMinor({ priceMinor: 499000, discountPercent: 10 })).toBe(449100);
+      expect(finalPriceMinor({ priceMinor: 499000, discountPercent: 10 })).toBe(
+        449100,
+      );
     });
 
     it('применяет скидку по карте лояльности', () => {
       expect(
-        finalPriceMinor({ priceMinor: 499000, discountPercent: 10, loyaltyDiscountPercent: 5 }, true),
+        finalPriceMinor(
+          {
+            priceMinor: 499000,
+            discountPercent: 10,
+            loyaltyDiscountPercent: 5,
+          },
+          true,
+        ),
       ).toBe(424150);
     });
 
     it('не учитывает скидку лояльности без флага', () => {
       expect(
-        finalPriceMinor({ priceMinor: 499000, discountPercent: 10, loyaltyDiscountPercent: 5 }, false),
+        finalPriceMinor(
+          {
+            priceMinor: 499000,
+            discountPercent: 10,
+            loyaltyDiscountPercent: 5,
+          },
+          false,
+        ),
       ).toBe(449100);
     });
 
     it('не уходит в минус при скидке 100%', () => {
-      expect(finalPriceMinor({ priceMinor: 499000, discountPercent: 100 })).toBe(0);
+      expect(
+        finalPriceMinor({ priceMinor: 499000, discountPercent: 100 }),
+      ).toBe(0);
     });
   });
 
@@ -39,8 +57,16 @@ describe('catalog.mapper', () => {
         stock: 3,
         status: 'ACTIVE',
         images: [],
-        category: { _id: '507f1f77bcf86cd799439012', name: 'Сумки', slug: 'sumki' },
-        subcategory: { _id: '507f1f77bcf86cd799439013', name: 'Рюкзаки', slug: 'riukzaki' },
+        category: {
+          _id: '507f1f77bcf86cd799439012',
+          name: 'Сумки',
+          slug: 'sumki',
+        },
+        subcategory: {
+          _id: '507f1f77bcf86cd799439013',
+          name: 'Рюкзаки',
+          slug: 'riukzaki',
+        },
       } as unknown as ProductDocument;
 
       const response = toProductResponse(doc);

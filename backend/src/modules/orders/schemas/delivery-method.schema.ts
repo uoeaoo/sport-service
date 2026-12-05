@@ -23,4 +23,5 @@ export class DeliveryMethod {
   sortOrder!: number;
 }
 
-export const DeliveryMethodSchema = SchemaFactory.createForClass(DeliveryMethod);
+export const DeliveryMethodSchema =
+  SchemaFactory.createForClass(DeliveryMethod);

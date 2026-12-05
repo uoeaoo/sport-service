@@ -74,7 +74,10 @@ export class CustomerRegisterDto {
     description: 'Согласие на обработку персональных данных (обязательно)',
   })
   @IsBoolean()
-  @Equals(true, { message: 'Для регистрации требуется согласие на обработку персональных данных' })
+  @Equals(true, {
+    message:
+      'Для регистрации требуется согласие на обработку персональных данных',
+  })
   personalDataConsent!: boolean;
 }
 

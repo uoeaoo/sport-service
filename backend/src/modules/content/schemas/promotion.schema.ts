@@ -9,18 +9,24 @@ export const PROMOTION_TARGET_TYPES = {
   PRODUCT: 'PRODUCT',
 } as const;
 
-export type PromotionTargetType = (typeof PROMOTION_TARGET_TYPES)[keyof typeof PROMOTION_TARGET_TYPES];
+export type PromotionTargetType =
+  (typeof PROMOTION_TARGET_TYPES)[keyof typeof PROMOTION_TARGET_TYPES];
 
 @Schema({ _id: false })
 export class PromotionTarget {
-  @Prop({ type: String, required: true, enum: Object.values(PROMOTION_TARGET_TYPES) })
+  @Prop({
+    type: String,
+    required: true,
+    enum: Object.values(PROMOTION_TARGET_TYPES),
+  })
   type!: PromotionTargetType;
 
   @Prop({ type: Types.ObjectId, required: true })
   refId!: Types.ObjectId;
 }
 
-export const PromotionTargetSchema = SchemaFactory.createForClass(PromotionTarget);
+export const PromotionTargetSchema =
+  SchemaFactory.createForClass(PromotionTarget);
 
 @Schema({ timestamps: true, collection: 'promotions' })
 export class Promotion {

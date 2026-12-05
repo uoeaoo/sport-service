@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PERMISSIONS } from '../../common/constants/permissions';
@@ -69,7 +78,12 @@ export class DeliveryMethodsController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.methodsService.updateDelivery(id, dto, actor, requestMeta(request));
+    return this.methodsService.updateDelivery(
+      id,
+      dto,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Delete(':id')
@@ -131,7 +145,12 @@ export class PaymentMethodsController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.methodsService.updatePayment(id, dto, actor, requestMeta(request));
+    return this.methodsService.updatePayment(
+      id,
+      dto,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Delete(':id')

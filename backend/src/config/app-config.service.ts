@@ -43,7 +43,9 @@ export class AppConfigService {
   }
 
   get mongoUri(): string {
-    return this.config.get<string>('mongoUri') ?? 'mongodb://127.0.0.1:27017/shop';
+    return (
+      this.config.get<string>('mongoUri') ?? 'mongodb://127.0.0.1:27017/shop'
+    );
   }
 
   get jwtAccessSecret(): string {
@@ -77,17 +79,21 @@ export class AppConfigService {
       user: this.config.get<string>('mail.user'),
       password: this.config.get<string>('mail.password'),
       secure: this.config.get<boolean>('mail.secure') ?? false,
-      from: this.config.get<string>('mail.from') ?? 'Shop <no-reply@shop.local>',
-      ownerEmail: this.config.get<string>('mail.ownerEmail') ?? 'owner@shop.local',
+      from:
+        this.config.get<string>('mail.from') ?? 'Shop <no-reply@shop.local>',
+      ownerEmail:
+        this.config.get<string>('mail.ownerEmail') ?? 'owner@shop.local',
     };
   }
 
   get audit(): AppConfiguration['audit'] {
     return {
       retentionDays: this.config.get<number>('audit.retentionDays') ?? 365,
-      consentRetentionDays: this.config.get<number>('audit.consentRetentionDays') ?? 1095,
+      consentRetentionDays:
+        this.config.get<number>('audit.consentRetentionDays') ?? 1095,
       policyVersion: this.config.get<string>('audit.policyVersion') ?? '1.0',
-      cleanupTimezone: this.config.get<string>('audit.cleanupTimezone') ?? 'Europe/Stockholm',
+      cleanupTimezone:
+        this.config.get<string>('audit.cleanupTimezone') ?? 'Europe/Stockholm',
       cleanupEnabled: this.config.get<boolean>('audit.cleanupEnabled') ?? true,
     };
   }

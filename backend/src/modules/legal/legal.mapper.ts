@@ -30,6 +30,8 @@ export function toLegalListItem(doc: LegalDocumentDocument): LegalListItem {
   };
 }
 
-export function toLegalDocumentResponse(doc: LegalDocumentDocument): LegalDocumentResponse {
+export function toLegalDocumentResponse(
+  doc: LegalDocumentDocument,
+): LegalDocumentResponse {
   return { ...toLegalListItem(doc), content: doc.content };
 }

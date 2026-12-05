@@ -8,7 +8,8 @@ export const PRODUCT_STATUSES = {
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type ProductStatus = (typeof PRODUCT_STATUSES)[keyof typeof PRODUCT_STATUSES];
+export type ProductStatus =
+  (typeof PRODUCT_STATUSES)[keyof typeof PRODUCT_STATUSES];
 
 @Schema({ timestamps: true, collection: 'products' })
 export class Product {
@@ -42,10 +43,20 @@ export class Product {
   @Prop({ type: Types.ObjectId, ref: 'Category', required: true, index: true })
   category!: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Subcategory', required: true, index: true })
+  @Prop({
+    type: Types.ObjectId,
+    ref: 'Subcategory',
+    required: true,
+    index: true,
+  })
   subcategory!: Types.ObjectId;
 
-  @Prop({ type: String, required: true, enum: Object.values(PRODUCT_STATUSES), default: PRODUCT_STATUSES.ACTIVE })
+  @Prop({
+    type: String,
+    required: true,
+    enum: Object.values(PRODUCT_STATUSES),
+    default: PRODUCT_STATUSES.ACTIVE,
+  })
   status!: ProductStatus;
 
   /** Ссылки на изображения: внешние URL или файлы из /uploads. */

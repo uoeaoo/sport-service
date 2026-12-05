@@ -14,7 +14,10 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { PROMOTION_TARGET_TYPES, type PromotionTargetType } from '../schemas/promotion.schema';
+import {
+  PROMOTION_TARGET_TYPES,
+  type PromotionTargetType,
+} from '../schemas/promotion.schema';
 
 const IMAGE_PATTERN = /^(https?:\/\/\S+|\/uploads\/\S+)$/;
 
@@ -38,7 +41,9 @@ export class CreateArticleDto {
 
   @ApiPropertyOptional({ description: 'Обложка: URL или путь /uploads/...' })
   @IsOptional()
-  @Matches(IMAGE_PATTERN, { message: 'Обложка должна быть URL или путём /uploads/...' })
+  @Matches(IMAGE_PATTERN, {
+    message: 'Обложка должна быть URL или путём /uploads/...',
+  })
   coverUrl?: string;
 
   @ApiPropertyOptional({ default: true })

@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PERMISSIONS } from '../../common/constants/permissions';
@@ -61,14 +70,21 @@ export class OrdersController {
 
   @Patch(':id/status')
   @RequirePermissions(PERMISSIONS.ORDERS_WRITE)
-  @ApiOperation({ summary: 'Изменить статус заказа с проверкой допустимых переходов' })
+  @ApiOperation({
+    summary: 'Изменить статус заказа с проверкой допустимых переходов',
+  })
   updateStatus(
     @Param('id') id: string,
     @Body() dto: UpdateOrderStatusDto,
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.ordersService.updateStatus(id, dto, actor, requestMeta(request));
+    return this.ordersService.updateStatus(
+      id,
+      dto,
+      actor,
+      requestMeta(request),
+    );
   }
 
   @Patch(':id/payment-status')
@@ -80,6 +96,11 @@ export class OrdersController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.ordersService.updatePaymentStatus(id, dto.paymentStatus, actor, requestMeta(request));
+    return this.ordersService.updatePaymentStatus(
+      id,
+      dto.paymentStatus,
+      actor,
+      requestMeta(request),
+    );
   }
 }

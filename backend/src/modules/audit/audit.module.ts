@@ -7,7 +7,11 @@ import { AuditLog, AuditLogSchema } from './schemas/audit-log.schema';
 
 @Global()
 @Module({
-  imports: [MongooseModule.forFeature([{ name: AuditLog.name, schema: AuditLogSchema }])],
+  imports: [
+    MongooseModule.forFeature([
+      { name: AuditLog.name, schema: AuditLogSchema },
+    ]),
+  ],
   controllers: [AuditController],
   providers: [AuditService, AuditCleanupService],
   exports: [AuditService],

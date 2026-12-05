@@ -13,12 +13,17 @@ function isPopulated(value: unknown): value is PopulatedRef {
 }
 
 /** Цена со скидкой (в копейках), округление вниз до копейки. */
-export function finalPriceMinor(product: {
-  priceMinor: number;
-  discountPercent?: number | null;
-  loyaltyDiscountPercent?: number | null;
-}, withLoyalty = false): number {
-  const discount = (product.discountPercent ?? 0) + (withLoyalty ? (product.loyaltyDiscountPercent ?? 0) : 0);
+export function finalPriceMinor(
+  product: {
+    priceMinor: number;
+    discountPercent?: number | null;
+    loyaltyDiscountPercent?: number | null;
+  },
+  withLoyalty = false,
+): number {
+  const discount =
+    (product.discountPercent ?? 0) +
+    (withLoyalty ? (product.loyaltyDiscountPercent ?? 0) : 0);
   const capped = Math.min(Math.max(discount, 0), 100);
   return Math.max(0, Math.round((product.priceMinor * (100 - capped)) / 100));
 }
@@ -51,10 +56,10 @@ export function toProductResponse(doc: ProductDocument): ProductResponse {
   const subcategory = doc.subcategory as unknown;
   const categoryId = isPopulated(category)
     ? category._id.toString()
-    : (category as Types.ObjectId | undefined)?.toString() ?? null;
+    : ((category as Types.ObjectId | undefined)?.toString() ?? null);
   const subcategoryId = isPopulated(subcategory)
     ? subcategory._id.toString()
-    : (subcategory as Types.ObjectId | undefined)?.toString() ?? null;
+    : ((subcategory as Types.ObjectId | undefined)?.toString() ?? null);
 
   return {
     id: doc._id.toString(),
@@ -74,10 +79,18 @@ export function toProductResponse(doc: ProductDocument): ProductResponse {
     categoryId,
     subcategoryId,
     category: isPopulated(category)
-      ? { id: category._id.toString(), name: category.name, slug: category.slug }
+      ? {
+          id: category._id.toString(),
+          name: category.name,
+          slug: category.slug,
+        }
       : null,
     subcategory: isPopulated(subcategory)
-      ? { id: subcategory._id.toString(), name: subcategory.name, slug: subcategory.slug }
+      ? {
+          id: subcategory._id.toString(),
+          name: subcategory.name,
+          slug: subcategory.slug,
+        }
       : null,
     createdAt: (doc as unknown as { createdAt?: Date }).createdAt,
     updatedAt: (doc as unknown as { updatedAt?: Date }).updatedAt,

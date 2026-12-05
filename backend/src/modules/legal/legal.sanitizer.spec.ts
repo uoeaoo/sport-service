@@ -2,7 +2,9 @@ import { sanitizeLegalHtml } from './legal.sanitizer';
 
 describe('sanitizeLegalHtml', () => {
   it('удаляет script и обработчики событий', () => {
-    const clean = sanitizeLegalHtml('<p onclick="alert(1)">Текст</p><script>alert(1)</script>');
+    const clean = sanitizeLegalHtml(
+      '<p onclick="alert(1)">Текст</p><script>alert(1)</script>',
+    );
 
     expect(clean).not.toContain('<script');
     expect(clean).not.toContain('onclick');
@@ -20,11 +22,15 @@ describe('sanitizeLegalHtml', () => {
   });
 
   it('вырезает javascript:-ссылки', () => {
-    expect(sanitizeLegalHtml('<a href="javascript:alert(1)">x</a>')).not.toContain('javascript:');
+    expect(
+      sanitizeLegalHtml('<a href="javascript:alert(1)">x</a>'),
+    ).not.toContain('javascript:');
   });
 
   it('добавляет rel для ссылок, открывающихся в новой вкладке', () => {
-    const clean = sanitizeLegalHtml('<a href="https://example.com" target="_blank">x</a>');
+    const clean = sanitizeLegalHtml(
+      '<a href="https://example.com" target="_blank">x</a>',
+    );
 
     expect(clean).toContain('rel="noopener noreferrer"');
   });

@@ -4,10 +4,20 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, isValidObjectId, Model, Types } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import {
+  Connection,
+  FilterQuery,
+  isValidObjectId,
+  Model,
+  Types,
+} from 'mongoose';
 import { randomInt } from 'crypto';
-import { paginate, offsetOf, type PaginatedResult } from '../../common/dto/pagination.dto';
+import {
+  paginate,
+  offsetOf,
+  type PaginatedResult,
+} from '../../common/dto/pagination.dto';
 import { finalPriceMinor } from '../catalog/catalog.mapper';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
@@ -38,7 +48,11 @@ import type {
 const STATUS_FLOW: Record<OrderStatus, OrderStatus[]> = {
   PLACED: [ORDER_STATUSES.ACCEPTED, ORDER_STATUSES.CANCELLED],
   ACCEPTED: [ORDER_STATUSES.ASSEMBLED, ORDER_STATUSES.CANCELLED],
-  ASSEMBLED: [ORDER_STATUSES.SHIPPED, ORDER_STATUSES.COMPLETED, ORDER_STATUSES.CANCELLED],
+  ASSEMBLED: [
+    ORDER_STATUSES.SHIPPED,
+    ORDER_STATUSES.COMPLETED,
+    ORDER_STATUSES.CANCELLED,
+  ],
   SHIPPED: [ORDER_STATUSES.COMPLETED],
   COMPLETED: [],
   CANCELLED: [],
@@ -57,11 +71,13 @@ const POPULATE = [
   { path: 'deliveryMethod', select: 'name isPickup' },
 ];
 
-const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 @Injectable()
 export class OrdersService {
   constructor(
+    @InjectConnection() private readonly connection: Connection,
     @InjectModel(Order.name) private readonly orderModel: Model<OrderDocument>,
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     private readonly products: ProductsService,
@@ -83,14 +99,18 @@ export class OrdersService {
     const delivery = await this.methods.getDelivery(dto.deliveryMethodId, true);
     const payment = await this.methods.getPayment(dto.paymentMethodId, true);
 
-    const address = dto.deliveryAddress?.trim() || customer.deliveryAddress?.trim() || null;
+    const address =
+      dto.deliveryAddress?.trim() || customer.deliveryAddress?.trim() || null;
     if (!delivery.isPickup && !address) {
       throw new BadRequestException('Укажите адрес доставки');
     }
 
     const merged = new Map<string, number>();
     for (const item of dto.items) {
-      merged.set(item.productId, (merged.get(item.productId) ?? 0) + item.quantity);
+      merged.set(
+        item.productId,
+        (merged.get(item.productId) ?? 0) + item.quantity,
+      );
     }
 
     const orderItems: {
@@ -106,10 +126,14 @@ export class OrdersService {
     for (const [productId, quantity] of merged) {
       const product = await this.products.findRawById(productId);
       if (product.status !== PRODUCT_STATUSES.ACTIVE) {
-        throw new BadRequestException(`Товар «${product.name}» недоступен к заказу`);
+        throw new BadRequestException(
+          `Товар «${product.name}» недоступен к заказу`,
+        );
       }
       if (product.stock < quantity) {
-        throw new ConflictException(`Недостаточно товара «${product.name}» на складе`);
+        throw new ConflictException(
+          `Недостаточно товара «${product.name}» на складе`,
+        );
       }
 
       const unitMinor = finalPriceMinor(product, customer.loyaltyMember);
@@ -134,98 +158,118 @@ export class OrdersService {
       ? String(consentDocument.version)
       : this.config.audit.policyVersion;
 
-    await this.products.reserveStock(
-      orderItems.map((item) => ({ productId: item.product.toString(), quantity: item.quantity })),
-    );
+    // Резерв склада и создание заказа — одна транзакция: либо всё, либо ничего.
+    // Требуется replica set (Atlas подходит; одиночный mongod — нет).
+    const session = await this.connection.startSession();
+    let createdOrder: OrderDocument;
 
     try {
-      const order = await this.orderModel.create({
-        number: await this.generateNumber(),
-        customer: customer._id,
-        items: orderItems,
-        subtotalMinor,
-        discountMinor,
-        deliveryCostMinor,
-        totalMinor,
-        paymentMethod: payment._id,
-        deliveryMethod: delivery._id,
-        deliveryIsPickup: delivery.isPickup,
-        deliveryAddress: delivery.isPickup ? null : address,
-        comment: dto.comment ?? null,
-        personalDataConsent: dto.personalDataConsent,
-        personalDataConsentAt: new Date(),
-        personalDataConsentPolicyVersion: policyVersion,
-        status: ORDER_STATUSES.PLACED,
-        paymentStatus: PAYMENT_STATUSES.PENDING,
-        statusHistory: [
-          { status: ORDER_STATUSES.PLACED, changedAt: new Date(), changedBy: customer._id },
-        ],
+      createdOrder = await session.withTransaction(async () => {
+        await this.products.reserveStock(
+          orderItems.map((item) => ({
+            productId: item.product.toString(),
+            quantity: item.quantity,
+          })),
+          session,
+        );
+
+        const [created] = await this.orderModel.create(
+          [
+            {
+              number: await this.generateNumber(),
+              customer: customer._id,
+              items: orderItems,
+              subtotalMinor,
+              discountMinor,
+              deliveryCostMinor,
+              totalMinor,
+              paymentMethod: payment._id,
+              deliveryMethod: delivery._id,
+              deliveryIsPickup: delivery.isPickup,
+              deliveryAddress: delivery.isPickup ? null : address,
+              comment: dto.comment ?? null,
+              personalDataConsent: dto.personalDataConsent,
+              personalDataConsentAt: new Date(),
+              personalDataConsentPolicyVersion: policyVersion,
+              status: ORDER_STATUSES.PLACED,
+              paymentStatus: PAYMENT_STATUSES.PENDING,
+              statusHistory: [
+                {
+                  status: ORDER_STATUSES.PLACED,
+                  changedAt: new Date(),
+                  changedBy: customer._id,
+                },
+              ],
+            },
+          ],
+          { session },
+        );
+
+        return created;
       });
-
-      await order.populate(POPULATE);
-
-      const emailData = {
-        number: order.number,
-        customerName: [customer.lastName, customer.firstName].filter(Boolean).join(' ') || 'Клиент',
-        customerEmail: customer.email ?? undefined,
-        customerPhone: customer.phone ?? undefined,
-        items: orderItems.map((item) => ({
-          name: item.name,
-          quantity: item.quantity,
-          totalMinor: item.totalMinor,
-        })),
-        totalMinor,
-        deliveryMethod: delivery.name,
-        paymentMethod: payment.name,
-        address: delivery.isPickup ? null : address,
-      };
-
-      // Согласие фиксируем отдельной записью: её срок хранения больше, чем у журнала безопасности.
-      await this.audit.record({
-        actor: { id: customer._id.toString(), role: customer.role },
-        action: 'consent.personal_data.granted',
-        category: AUDIT_CATEGORIES.CONSENT,
-        entity: 'order',
-        entityId: order._id.toString(),
-        meta: {
-          granted: true,
-          policyVersion,
-          policySlug: consentDocument?.slug ?? null,
-          source: 'order',
-          orderNumber: order.number,
-        },
-        ...meta,
-      });
-
-      if (customer.email) {
-        await this.mail.sendOrderToCustomer(customer.email, emailData);
-      }
-      await this.mail.sendOrderToOwner(emailData);
-
-      await this.audit.record({
-        actor: { id: customer._id.toString(), role: customer.role },
-        action: 'order.create',
-        category: AUDIT_CATEGORIES.SECURITY,
-        entity: 'order',
-        entityId: order._id.toString(),
-        meta: {
-          number: order.number,
-          totalMinor,
-          personalDataConsent: dto.personalDataConsent,
-          policyVersion,
-          policySlug: consentDocument?.slug ?? null,
-        },
-        ...meta,
-      });
-
-      return toOrderResponse(order);
-    } catch (error) {
-      // Если заказ не сохранился — возвращаем товар на склад.
-      await this.products.releaseStock(
-        orderItems.map((item) => ({ productId: item.product.toString(), quantity: item.quantity })),
-      );
-      throw error;
+    } finally {
+      await session.endSession();
     }
+
+    await createdOrder.populate(POPULATE);
+
+    const emailData = {
+      number: createdOrder.number,
+      customerName:
+        [customer.lastName, customer.firstName].filter(Boolean).join(' ') ||
+        'Клиент',
+      customerEmail: customer.email ?? undefined,
+      customerPhone: customer.phone ?? undefined,
+      items: orderItems.map((item) => ({
+        name: item.name,
+        quantity: item.quantity,
+        totalMinor: item.totalMinor,
+      })),
+      totalMinor,
+      deliveryMethod: delivery.name,
+      paymentMethod: payment.name,
+      address: delivery.isPickup ? null : address,
+    };
+
+    // Письма и журнал — после коммита, чтобы не держать транзакцию открытой.
+    await this.audit.record({
+      actor: { id: customer._id.toString(), role: customer.role },
+      action: 'consent.personal_data.granted',
+      category: AUDIT_CATEGORIES.CONSENT,
+      entity: 'order',
+      entityId: createdOrder._id.toString(),
+      meta: {
+        granted: true,
+        policyVersion,
+        policySlug: consentDocument?.slug ?? null,
+        source: 'order',
+        orderNumber: createdOrder.number,
+      },
+      ...meta,
+    });
+
+    if (customer.email) {
+      await this.mail.sendOrderToCustomer(customer.email, emailData);
+    }
+    await this.mail.sendOrderToOwner(emailData);
+
+    await this.audit.record({
+      actor: { id: customer._id.toString(), role: customer.role },
+      action: 'order.create',
+      category: AUDIT_CATEGORIES.SECURITY,
+      entity: 'order',
+      entityId: createdOrder._id.toString(),
+      meta: {
+        number: createdOrder.number,
+        totalMinor,
+        personalDataConsent: dto.personalDataConsent,
+        policyVersion,
+        policySlug: consentDocument?.slug ?? null,
+      },
+      ...meta,
+    });
+
+    return toOrderResponse(createdOrder);
   }
 
   async listMine(
@@ -235,7 +279,9 @@ export class OrdersService {
     return this.list({ ...query, customer: customerId });
   }
 
-  async listAll(query: QueryOrdersDto): Promise<PaginatedResult<OrderResponse>> {
+  async listAll(
+    query: QueryOrdersDto,
+  ): Promise<PaginatedResult<OrderResponse>> {
     return this.list(query);
   }
 
@@ -250,7 +296,14 @@ export class OrdersService {
     if (query.search?.trim()) {
       const rx = new RegExp(escapeRegex(query.search.trim()), 'i');
       const customers = await this.userModel
-        .find({ $or: [{ email: rx }, { phone: rx }, { firstName: rx }, { lastName: rx }] })
+        .find({
+          $or: [
+            { email: rx },
+            { phone: rx },
+            { firstName: rx },
+            { lastName: rx },
+          ],
+        })
         .select('_id')
         .limit(100)
         .exec();
@@ -271,7 +324,12 @@ export class OrdersService {
       this.orderModel.countDocuments(filter).exec(),
     ]);
 
-    return paginate(orders.map(toOrderResponse), total, query.page, query.limit);
+    return paginate(
+      orders.map(toOrderResponse),
+      total,
+      query.page,
+      query.limit,
+    );
   }
 
   async getForCustomer(id: string, customerId: string): Promise<OrderResponse> {
@@ -297,23 +355,32 @@ export class OrdersService {
     const previousStatus = order.status;
     const allowed = STATUS_FLOW[order.status] ?? [];
     if (!allowed.includes(next)) {
-      throw new BadRequestException(`Нельзя перевести заказ из «${order.status}» в «${next}»`);
+      throw new BadRequestException(
+        `Нельзя перевести заказ из «${order.status}» в «${next}»`,
+      );
     }
     if (next === ORDER_STATUSES.SHIPPED && order.deliveryIsPickup) {
-      throw new BadRequestException('Заказ оформлен как самовывоз — доставка недоступна');
+      throw new BadRequestException(
+        'Заказ оформлен как самовывоз — доставка недоступна',
+      );
     }
     if (
       next === ORDER_STATUSES.COMPLETED &&
       !order.deliveryIsPickup &&
       previousStatus !== ORDER_STATUSES.SHIPPED
     ) {
-      throw new BadRequestException('Заказ с доставкой можно завершить только после передачи в доставку');
+      throw new BadRequestException(
+        'Заказ с доставкой можно завершить только после передачи в доставку',
+      );
     }
 
     if (next === ORDER_STATUSES.CANCELLED) {
       const items = (order.items ?? [])
         .filter((item) => item.product)
-        .map((item) => ({ productId: item.product!.toString(), quantity: item.quantity }));
+        .map((item) => ({
+          productId: item.product!.toString(),
+          quantity: item.quantity,
+        }));
       await this.products.releaseStock(items);
     }
 
@@ -378,7 +445,8 @@ export class OrdersService {
     const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const candidate = `ORD-${date}-${randomInt(1000, 9999)}`;
-      if (!(await this.orderModel.exists({ number: candidate }))) return candidate;
+      if (!(await this.orderModel.exists({ number: candidate })))
+        return candidate;
     }
     return `ORD-${date}-${Date.now().toString().slice(-6)}`;
   }

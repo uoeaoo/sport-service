@@ -16,12 +16,14 @@ interface PopulatedNamed {
   name: string;
 }
 
-const isPopulated = (value: unknown): value is { _id: Types.ObjectId } & Record<string, unknown> =>
+const isPopulated = (
+  value: unknown,
+): value is { _id: Types.ObjectId } & Record<string, unknown> =>
   typeof value === 'object' && value !== null && '_id' in value;
 
 function populatedUser(value: unknown): PopulatedUser | null {
   if (!isPopulated(value)) return null;
-  return value as unknown as PopulatedUser;
+  return value;
 }
 
 function populatedNamed(value: unknown): PopulatedNamed | null {
@@ -72,7 +74,9 @@ export function toOrderResponse(order: OrderDocument): OrderResponse {
   const deliveryMethod = populatedNamed(order.deliveryMethod);
 
   const customerName = customer
-    ? [customer.lastName, customer.firstName, customer.middleName].filter(Boolean).join(' ') ||
+    ? [customer.lastName, customer.firstName, customer.middleName]
+        .filter(Boolean)
+        .join(' ') ||
       (customer.email ?? 'Клиент')
     : null;
 
@@ -96,7 +100,8 @@ export function toOrderResponse(order: OrderDocument): OrderResponse {
     deliveryAddress: order.deliveryAddress ?? null,
     personalDataConsent: order.personalDataConsent ?? false,
     personalDataConsentAt: order.personalDataConsentAt ?? null,
-    personalDataConsentPolicyVersion: order.personalDataConsentPolicyVersion ?? null,
+    personalDataConsentPolicyVersion:
+      order.personalDataConsentPolicyVersion ?? null,
     comment: order.comment ?? null,
     customerId: customer ? customer._id.toString() : order.customer.toString(),
     customer: customer

@@ -6,15 +6,32 @@ export type UserDocument = HydratedDocument<User>;
 
 @Schema({ timestamps: true, collection: 'users' })
 export class User {
-  @Prop({ type: String, required: true, enum: Object.values(ROLES), index: true })
+  @Prop({
+    type: String,
+    required: true,
+    enum: Object.values(ROLES),
+    index: true,
+  })
   role!: Role;
 
   /** Логин сотрудника/администратора. У клиента отсутствует. */
-  @Prop({ type: String, unique: true, sparse: true, trim: true, lowercase: true })
+  @Prop({
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true,
+    lowercase: true,
+  })
   login?: string;
 
   /** Почта клиента (и опционально сотрудника). */
-  @Prop({ type: String, unique: true, sparse: true, trim: true, lowercase: true })
+  @Prop({
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true,
+    lowercase: true,
+  })
   email?: string;
 
   @Prop({ type: String, required: true, select: false })

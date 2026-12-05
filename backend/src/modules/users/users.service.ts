@@ -22,7 +22,8 @@ import type { UpdateStaffDto } from './dto/update-staff.dto';
 import type { UpdateCustomerDto } from './dto/update-customer.dto';
 import type { QueryUsersDto } from './dto/query-users.dto';
 
-const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 @Injectable()
 export class UsersService {
@@ -35,7 +36,10 @@ export class UsersService {
     private readonly config: AppConfigService,
   ) {}
 
-  async findByLogin(login: string, withPassword = false): Promise<UserDocument | null> {
+  async findByLogin(
+    login: string,
+    withPassword = false,
+  ): Promise<UserDocument | null> {
     const query = this.userModel.findOne({
       login: login.trim().toLowerCase(),
       role: { $in: [ROLES.ADMIN, ROLES.STAFF] },
@@ -44,21 +48,27 @@ export class UsersService {
     return query.exec();
   }
 
-  async findByEmail(email: string, withPassword = false): Promise<UserDocument | null> {
+  async findByEmail(
+    email: string,
+    withPassword = false,
+  ): Promise<UserDocument | null> {
     const query = this.userModel.findOne({ email: email.trim().toLowerCase() });
     if (withPassword) query.select('+passwordHash');
     return query.exec();
   }
 
   async findById(id: string): Promise<UserDocument> {
-    if (!isValidObjectId(id)) throw new NotFoundException('Пользователь не найден');
+    if (!isValidObjectId(id))
+      throw new NotFoundException('Пользователь не найден');
     const user = await this.userModel.findById(id).exec();
     if (!user) throw new NotFoundException('Пользователь не найден');
     return user;
   }
 
   async touchLogin(id: string): Promise<void> {
-    await this.userModel.updateOne({ _id: id }, { $set: { lastLoginAt: new Date() } }).exec();
+    await this.userModel
+      .updateOne({ _id: id }, { $set: { lastLoginAt: new Date() } })
+      .exec();
   }
 
   async list(query: QueryUsersDto) {
@@ -69,11 +79,22 @@ export class UsersService {
 
     if (query.search) {
       const rx = new RegExp(escapeRegex(query.search), 'i');
-      filter.$or = [{ login: rx }, { email: rx }, { firstName: rx }, { lastName: rx }, { phone: rx }];
+      filter.$or = [
+        { login: rx },
+        { email: rx },
+        { firstName: rx },
+        { lastName: rx },
+        { phone: rx },
+      ];
     }
 
     const [items, total] = await Promise.all([
-      this.userModel.find(filter).sort({ createdAt: -1 }).skip(offsetOf(query)).limit(query.limit).exec(),
+      this.userModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(offsetOf(query))
+        .limit(query.limit)
+        .exec(),
       this.userModel.countDocuments(filter).exec(),
     ]);
 
@@ -122,11 +143,15 @@ export class UsersService {
   ): Promise<UserResponse> {
     const user = await this.findById(id);
     if (user.role === ROLES.CUSTOMER) {
-      throw new BadRequestException('Это клиент, используйте редактирование клиента');
+      throw new BadRequestException(
+        'Это клиент, используйте редактирование клиента',
+      );
     }
 
     if (dto.login && dto.login.trim().toLowerCase() !== user.login) {
-      const taken = await this.userModel.findOne({ login: dto.login.trim().toLowerCase() }).exec();
+      const taken = await this.userModel
+        .findOne({ login: dto.login.trim().toLowerCase() })
+        .exec();
       if (taken) throw new ConflictException('Логин уже занят');
       user.login = dto.login.trim().toLowerCase();
     }
@@ -165,10 +190,18 @@ export class UsersService {
     return toUserResponse(user);
   }
 
-  async deactivateStaff(id: string, actor: AuthenticatedUser, meta: RequestMeta): Promise<void> {
-    if (id === actor.id) throw new BadRequestException('Нельзя деактивировать собственную учётную запись');
+  async deactivateStaff(
+    id: string,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<void> {
+    if (id === actor.id)
+      throw new BadRequestException(
+        'Нельзя деактивировать собственную учётную запись',
+      );
     const user = await this.findById(id);
-    if (user.role === ROLES.CUSTOMER) throw new BadRequestException('Это клиент');
+    if (user.role === ROLES.CUSTOMER)
+      throw new BadRequestException('Это клиент');
     if (user.role === ROLES.ADMIN) await this.assertNotLastAdmin(user);
     user.isActive = false;
     await user.save();
@@ -200,7 +233,8 @@ export class UsersService {
     if (dto.lastName !== undefined) user.lastName = dto.lastName;
     if (dto.middleName !== undefined) user.middleName = dto.middleName;
     if (dto.phone !== undefined) user.phone = dto.phone;
-    if (dto.deliveryAddress !== undefined) user.deliveryAddress = dto.deliveryAddress;
+    if (dto.deliveryAddress !== undefined)
+      user.deliveryAddress = dto.deliveryAddress;
     if (dto.isActive !== undefined) user.isActive = dto.isActive;
 
     if (dto.loyaltyCardNumber !== undefined) {
@@ -214,14 +248,20 @@ export class UsersService {
     if (dto.loyaltyMember !== undefined) {
       user.loyaltyMember = dto.loyaltyMember;
       if (dto.loyaltyMember && !user.loyaltyCardNumber) {
-        throw new BadRequestException('Для участия в программе лояльности укажите номер карты');
+        throw new BadRequestException(
+          'Для участия в программе лояльности укажите номер карты',
+        );
       }
     }
 
     await user.save();
 
     if (dto.loyaltyCardNumber && user.email && user.loyaltyCardNumber) {
-      await this.mail.sendLoyaltyCard(user.email, user.loyaltyCardNumber, displayName(user));
+      await this.mail.sendLoyaltyCard(
+        user.email,
+        user.loyaltyCardNumber,
+        displayName(user),
+      );
     }
 
     await this.audit.record({
@@ -229,7 +269,10 @@ export class UsersService {
       action: 'customer.update',
       entity: 'user',
       entityId: id,
-      meta: { fields: Object.keys(dto), loyaltyCardNumber: user.loyaltyCardNumber ?? null },
+      meta: {
+        fields: Object.keys(dto),
+        loyaltyCardNumber: user.loyaltyCardNumber ?? null,
+      },
       ...meta,
     });
     return toUserResponse(user);
@@ -241,7 +284,9 @@ export class UsersService {
 
   /** Создаёт главного администратора из .env, если в базе ещё нет ни одного. */
   async ensureAdminSeed(): Promise<{ created: boolean }> {
-    const admins = await this.userModel.countDocuments({ role: ROLES.ADMIN }).exec();
+    const admins = await this.userModel
+      .countDocuments({ role: ROLES.ADMIN })
+      .exec();
     if (admins > 0) return { created: false };
 
     const { login, password, email } = this.config.admin;
@@ -256,17 +301,25 @@ export class UsersService {
       isActive: true,
       emailVerifiedAt: new Date(),
     });
-    this.logger.log(`Создан главный администратор «${login}» (пароль из ADMIN_PASSWORD)`);
+    this.logger.log(
+      `Создан главный администратор «${login}» (пароль из ADMIN_PASSWORD)`,
+    );
     return { created: true };
   }
 
   private async assertNotLastAdmin(user: UserDocument): Promise<void> {
     if (user.role !== ROLES.ADMIN) return;
     const activeAdmins = await this.userModel
-      .countDocuments({ role: ROLES.ADMIN, isActive: true, _id: { $ne: user._id } })
+      .countDocuments({
+        role: ROLES.ADMIN,
+        isActive: true,
+        _id: { $ne: user._id },
+      })
       .exec();
     if (activeAdmins === 0) {
-      throw new BadRequestException('Нельзя оставить систему без активного администратора');
+      throw new BadRequestException(
+        'Нельзя оставить систему без активного администратора',
+      );
     }
   }
 

@@ -64,6 +64,7 @@ npm run build        # тесты (prebuild) + сборка backend и admin
 npm run test         # только юнит-тесты backend (14)
 npm run test:smoke   # сквозной сценарий (21 проверка) на in-memory MongoDB
 npm run check:admin  # svelte-check + tsc для админки
+npm run lint:backend  # ESLint (в CI — без автофикса)
 npm run db:check     # проверка подключения к MongoDB из backend/.env
 npm run verify       # build + check:admin + test:smoke — полная проверка перед коммитом
 ```

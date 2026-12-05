@@ -2,7 +2,10 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { AppConfigService } from '../../../config/app-config.service';
-import type { AuthenticatedUser, JwtPayload } from '../../../common/types/auth.types';
+import type {
+  AuthenticatedUser,
+  JwtPayload,
+} from '../../../common/types/auth.types';
 import type { PermissionCode } from '../../../common/constants/permissions';
 import { UsersService } from '../../users/users.service';
 
@@ -25,7 +28,8 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     }
     try {
       const user = await this.users.findById(payload.sub);
-      if (!user.isActive) throw new UnauthorizedException('Учётная запись отключена');
+      if (!user.isActive)
+        throw new UnauthorizedException('Учётная запись отключена');
       return {
         id: user._id.toString(),
         role: user.role,
@@ -35,7 +39,9 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       };
     } catch (error) {
       throw new UnauthorizedException(
-        error instanceof Error && error.message ? error.message : 'Не удалось авторизоваться',
+        error instanceof Error && error.message
+          ? error.message
+          : 'Не удалось авторизоваться',
       );
     }
   }

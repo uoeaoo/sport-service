@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
@@ -13,7 +23,12 @@ import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { requestMeta } from '../../common/utils/request-meta.util';
 import { ArticlesService } from './articles.service';
 import { PromotionsService } from './promotions.service';
-import { CreateArticleDto, CreatePromotionDto, UpdateArticleDto, UpdatePromotionDto } from './dto/content.dto';
+import {
+  CreateArticleDto,
+  CreatePromotionDto,
+  UpdateArticleDto,
+  UpdatePromotionDto,
+} from './dto/content.dto';
 
 class QueryArticlesDto extends PaginationQueryDto {
   @ApiPropertyOptional()

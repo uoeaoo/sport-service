@@ -9,12 +9,18 @@ import { AuthService } from './auth.service';
 import { CodesService } from './codes.service';
 import { TokenService } from './token.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { VerificationCode, VerificationCodeSchema } from './schemas/verification-code.schema';
+import {
+  VerificationCode,
+  VerificationCodeSchema,
+} from './schemas/verification-code.schema';
 import {
   PasswordResetToken,
   PasswordResetTokenSchema,
 } from './schemas/password-reset-token.schema';
-import { RefreshToken, RefreshTokenSchema } from './schemas/refresh-token.schema';
+import {
+  RefreshToken,
+  RefreshTokenSchema,
+} from './schemas/refresh-token.schema';
 
 @Module({
   imports: [

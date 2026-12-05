@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
@@ -18,11 +23,14 @@ const CRON_DAILY_AT_MIDNIGHT = '0 0 * * *';
  * раз в сутки в полночь, а старый TTL-индекс удаляется при старте приложения.
  */
 @Injectable()
-export class AuditCleanupService implements OnApplicationBootstrap, OnModuleDestroy {
+export class AuditCleanupService
+  implements OnApplicationBootstrap, OnModuleDestroy
+{
   private readonly logger = new Logger(AuditCleanupService.name);
 
   constructor(
-    @InjectModel(AuditLog.name) private readonly auditModel: Model<AuditLogDocument>,
+    @InjectModel(AuditLog.name)
+    private readonly auditModel: Model<AuditLogDocument>,
     private readonly config: AppConfigService,
     private readonly scheduler: SchedulerRegistry,
   ) {}
@@ -30,7 +38,9 @@ export class AuditCleanupService implements OnApplicationBootstrap, OnModuleDest
   async onApplicationBootstrap(): Promise<void> {
     await this.dropLegacyTtlIndex();
     if (!this.config.audit.cleanupEnabled) {
-      this.logger.warn('Ежедневная очистка журналов отключена (AUDIT_CLEANUP_ENABLED=false)');
+      this.logger.warn(
+        'Ежедневная очистка журналов отключена (AUDIT_CLEANUP_ENABLED=false)',
+      );
       return;
     }
     this.scheduleDailyCleanup();
@@ -46,7 +56,9 @@ export class AuditCleanupService implements OnApplicationBootstrap, OnModuleDest
 
   /** Удаляет записи, у которых истёк срок хранения. */
   async cleanup(): Promise<number> {
-    const result = await this.auditModel.deleteMany({ expiresAt: { $lte: new Date() } });
+    const result = await this.auditModel.deleteMany({
+      expiresAt: { $lte: new Date() },
+    });
     const deleted = result.deletedCount ?? 0;
     if (deleted > 0) {
       this.logger.log(`Удалено просроченных записей журнала: ${deleted}`);
@@ -81,11 +93,15 @@ export class AuditCleanupService implements OnApplicationBootstrap, OnModuleDest
   private async dropLegacyTtlIndex(): Promise<void> {
     try {
       const indexes = await this.auditModel.collection.indexes();
-      const ttlIndexes = indexes.filter((index) => index.expireAfterSeconds !== undefined);
+      const ttlIndexes = indexes.filter(
+        (index) => index.expireAfterSeconds !== undefined,
+      );
       for (const index of ttlIndexes) {
         if (!index.name) continue;
         await this.auditModel.collection.dropIndex(index.name);
-        this.logger.log(`Удалён TTL-индекс «${index.name}»: очистка теперь по расписанию`);
+        this.logger.log(
+          `Удалён TTL-индекс «${index.name}»: очистка теперь по расписанию`,
+        );
       }
     } catch (error) {
       this.logger.warn(

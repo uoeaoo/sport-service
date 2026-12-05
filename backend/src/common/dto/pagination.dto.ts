@@ -27,7 +27,12 @@ export interface PaginatedResult<T> {
 export const offsetOf = (query: { page: number; limit: number }): number =>
   (query.page - 1) * query.limit;
 
-export function paginate<T>(items: T[], total: number, page: number, limit: number): PaginatedResult<T> {
+export function paginate<T>(
+  items: T[],
+  total: number,
+  page: number,
+  limit: number,
+): PaginatedResult<T> {
   return {
     items,
     total,

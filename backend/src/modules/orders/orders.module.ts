@@ -4,12 +4,21 @@ import { CatalogModule } from '../catalog/catalog.module';
 import { LegalModule } from '../legal/legal.module';
 import { UsersModule } from '../users/users.module';
 import { OrdersController } from './orders.controller';
-import { DeliveryMethodsController, PaymentMethodsController } from './methods.controller';
+import {
+  DeliveryMethodsController,
+  PaymentMethodsController,
+} from './methods.controller';
 import { OrdersService } from './orders.service';
 import { MethodsService } from './methods.service';
 import { Order, OrderSchema } from './schemas/order.schema';
-import { DeliveryMethod, DeliveryMethodSchema } from './schemas/delivery-method.schema';
-import { PaymentMethod, PaymentMethodSchema } from './schemas/payment-method.schema';
+import {
+  DeliveryMethod,
+  DeliveryMethodSchema,
+} from './schemas/delivery-method.schema';
+import {
+  PaymentMethod,
+  PaymentMethodSchema,
+} from './schemas/payment-method.schema';
 
 @Module({
   imports: [
@@ -22,7 +31,11 @@ import { PaymentMethod, PaymentMethodSchema } from './schemas/payment-method.sch
     CatalogModule,
     LegalModule,
   ],
-  controllers: [OrdersController, DeliveryMethodsController, PaymentMethodsController],
+  controllers: [
+    OrdersController,
+    DeliveryMethodsController,
+    PaymentMethodsController,
+  ],
   providers: [OrdersService, MethodsService],
   exports: [OrdersService, MethodsService],
 })

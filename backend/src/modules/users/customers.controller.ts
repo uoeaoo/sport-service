@@ -1,4 +1,13 @@
-import { Body, Controller, Get, NotFoundException, Param, Patch, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Patch,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PERMISSIONS } from '../../common/constants/permissions';
@@ -29,7 +38,8 @@ export class CustomersController {
   async getOne(@Param('id') id: string) {
     const user = await this.usersService.findById(id);
     // Через /customers отдаём только клиентов, не персонал.
-    if (user.role !== ROLES.CUSTOMER) throw new NotFoundException('Клиент не найден');
+    if (user.role !== ROLES.CUSTOMER)
+      throw new NotFoundException('Клиент не найден');
     return toUserResponse(user);
   }
 
@@ -42,6 +52,11 @@ export class CustomersController {
     @CurrentUser() actor: AuthenticatedUser,
     @Req() request: Request,
   ) {
-    return this.usersService.updateCustomer(id, dto, actor, requestMeta(request));
+    return this.usersService.updateCustomer(
+      id,
+      dto,
+      actor,
+      requestMeta(request),
+    );
   }
 }

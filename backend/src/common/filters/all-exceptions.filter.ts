@@ -42,7 +42,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       ...(details !== undefined ? { details } : {}),
     };
 
-    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+    if (status >= 500) {
       this.logger.error(
         `${request.method} ${request.url} -> ${status}`,
         exception instanceof Error ? exception.stack : String(exception),
@@ -64,7 +64,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (typeof payload === 'string') {
         return { status, message: payload, error: exception.name };
       }
-      const record = payload as { message?: string | string[]; error?: string; details?: unknown };
+      const record = payload as {
+        message?: string | string[];
+        error?: string;
+        details?: unknown;
+      };
       return {
         status,
         message: record.message ?? exception.message,

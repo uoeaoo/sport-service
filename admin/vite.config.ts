@@ -33,6 +33,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     server: {
+      host: '127.0.0.1',
       port: 5173,
       proxy: {
         // API и загруженные файлы проксируем на NestJS в dev-режиме.

@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { JwtService } from '@nestjs/jwt';
 import { Model, Types } from 'mongoose';
+import { randomUUID } from 'crypto';
 import type { SignOptions } from 'jsonwebtoken';
 import { AppConfigService } from '../../config/app-config.service';
 import { sha256 } from '../../common/utils/crypto.util';
@@ -36,7 +37,7 @@ export class TokenService {
     meta: RequestMeta = {},
   ): Promise<AuthTokens> {
     const accessToken = await this.jwt.signAsync(
-      { sub: userId, role } satisfies JwtPayload,
+      { sub: userId, role, jti: randomUUID() } satisfies JwtPayload,
       {
         secret: this.config.jwtAccessSecret,
         expiresIn: this.config.jwtAccessTtl as SignOptions['expiresIn'],
@@ -44,7 +45,12 @@ export class TokenService {
     );
 
     const refreshToken = await this.jwt.signAsync(
-      { sub: userId, role, isRefresh: true } satisfies JwtPayload,
+      {
+        sub: userId,
+        role,
+        isRefresh: true,
+        jti: randomUUID(),
+      } satisfies JwtPayload,
       {
         secret: this.config.jwtRefreshSecret,
         expiresIn: this.config.jwtRefreshTtl as SignOptions['expiresIn'],

@@ -62,7 +62,8 @@ npm run dev:admin     # http://localhost:5173  (проксирует /api на b
 ```bash
 npm run build        # тесты (prebuild) + сборка backend и admin
 npm run test         # только юнит-тесты backend (14)
-npm run test:smoke   # сквозной сценарий (21 проверка) на in-memory MongoDB
+npm run test:smoke   # сквозной сценарий backend (34 проверки) на in-memory MongoDB
+npm run test:e2e     # Playwright: формы админки + проверка данных в БД
 npm run check:admin  # svelte-check + tsc для админки
 npm run lint:backend  # ESLint (в CI — без автофикса)
 npm run db:check     # проверка подключения к MongoDB из backend/.env

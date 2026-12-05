@@ -47,6 +47,7 @@ SMOKE_DROP_DB=1 npm run test:smoke
 | `ADMIN_LOGIN` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` | Главный администратор, создаётся при первом старте, если админов нет |
 | `SMTP_*`, `MAIL_FROM`, `OWNER_EMAIL` | Почта; без `SMTP_HOST` письма идут в лог |
 | `CORS_ORIGINS` | Список origin через запятую |
+| `TRUST_PROXY` | Доверие к `X-Forwarded-For`: число хопов, `true/false` или зона; нужен для реального IP в журналах |
 | `FRONTEND_URL` | База для ссылки восстановления пароля |
 | `UPLOADS_DIR` / `UPLOADS_PUBLIC_PREFIX` | Куда складывать файлы и по какому пути отдавать |
 

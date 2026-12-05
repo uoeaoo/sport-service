@@ -16,6 +16,11 @@ async function bootstrap(): Promise<void> {
 
   app.setGlobalPrefix(config.apiPrefix);
 
+  // За прокси берём реальный IP клиента из X-Forwarded-For (для журналов и лимитов).
+  if (config.trustProxy !== false) {
+    app.set('trust proxy', config.trustProxy);
+  }
+
   app.enableCors({
     origin: config.corsOrigins.length > 0 ? config.corsOrigins : true,
     credentials: true,

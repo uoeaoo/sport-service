@@ -51,26 +51,41 @@ export class AuditService {
     return new Date(Date.now() + days * DAY_MS);
   }
 
-  /** Журнал не должен ломать основную операцию — ошибки только логируются. */
+  /**
+   * Журнал не должен ломать основную операцию, но и терять события молча нельзя:
+   * делаем до трёх попыток, а при полном отказе пишем событие в лог целиком
+   * (AUDIT_FALLBACK) — оттуда его можно восстановить вручную.
+   */
   async record(entry: AuditEntry): Promise<void> {
     const category = entry.category ?? AUDIT_CATEGORIES.SECURITY;
-    try {
-      await this.auditModel.create({
-        userId: entry.actor?.id ? new Types.ObjectId(entry.actor.id) : null,
-        userRole: entry.actor?.role ?? null,
-        category,
-        action: entry.action,
-        entity: entry.entity ?? null,
-        entityId: entry.entityId ? String(entry.entityId) : null,
-        meta: entry.meta ?? null,
-        ip: entry.ip ?? null,
-        userAgent: entry.userAgent ?? null,
-        expiresAt: this.expiresAt(category),
-      });
-    } catch (error) {
-      this.logger.error(
-        `Не удалось записать действие ${entry.action}: ${error instanceof Error ? error.message : String(error)}`,
-      );
+    const payload = {
+      userId: entry.actor?.id ? new Types.ObjectId(entry.actor.id) : null,
+      userRole: entry.actor?.role ?? null,
+      category,
+      action: entry.action,
+      entity: entry.entity ?? null,
+      entityId: entry.entityId ? String(entry.entityId) : null,
+      meta: entry.meta ?? null,
+      ip: entry.ip ?? null,
+      userAgent: entry.userAgent ?? null,
+      expiresAt: this.expiresAt(category),
+    };
+
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        await this.auditModel.create(payload);
+        return;
+      } catch (error) {
+        if (attempt === 3) {
+          this.logger.error(
+            `AUDIT_FALLBACK ${JSON.stringify(payload)} — ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50 * attempt));
+      }
     }
   }
 

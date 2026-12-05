@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -19,6 +20,8 @@ import {
 
 @ApiTags('auth')
 @Controller('auth')
+// Общий лимит на все auth-роуты; для входа и кодов он строже (см. ниже).
+@Throttle({ default: { limit: 20, ttl: 60_000 } })
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
@@ -26,6 +29,7 @@ export class AuthController {
   @Post('staff/login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Вход администратора/сотрудника по логину и паролю' })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   staffLogin(@Body() dto: StaffLoginDto, @Req() request: Request) {
     return this.authService.staffLogin(dto, requestMeta(request));
   }
@@ -49,6 +53,7 @@ export class AuthController {
   @Post('customer/login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Вход клиента по почте и паролю' })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   customerLogin(@Body() dto: CustomerLoginDto, @Req() request: Request) {
     return this.authService.customerLogin(dto, requestMeta(request));
   }
@@ -57,6 +62,7 @@ export class AuthController {
   @Post('customer/code/request')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Отправить код для входа без пароля' })
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   requestLoginCode(@Body() dto: RequestEmailCodeDto, @Req() request: Request) {
     return this.authService.requestCustomerLoginCode(dto.email, requestMeta(request));
   }
@@ -65,6 +71,7 @@ export class AuthController {
   @Post('customer/code/login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Вход клиента по коду из письма' })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   loginByCode(@Body() dto: VerifyEmailCodeDto, @Req() request: Request) {
     return this.authService.loginCustomerByCode(dto, requestMeta(request));
   }
@@ -73,6 +80,7 @@ export class AuthController {
   @Post('password/forgot')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Запрос ссылки на восстановление пароля' })
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   forgotPassword(@Body() dto: ForgotPasswordDto, @Req() request: Request) {
     return this.authService.forgotPassword(dto, requestMeta(request));
   }

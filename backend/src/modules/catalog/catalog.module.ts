@@ -3,7 +3,7 @@ import { MulterModule } from '@nestjs/platform-express';
 import { MongooseModule } from '@nestjs/mongoose';
 import { diskStorage } from 'multer';
 import { mkdirSync } from 'fs';
-import { extname, resolve } from 'path';
+import { resolve } from 'path';
 import { randomUUID } from 'crypto';
 import { AppConfigService } from '../../config/app-config.service';
 import { CatalogController } from './catalog.public.controller';
@@ -17,6 +17,16 @@ import { Product, ProductSchema } from './schemas/product.schema';
 
 const ALLOWED_IMAGE_TYPES = /^image\/(png|jpe?g|webp|gif|avif)$/;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+// Расширение берём из mimetype, а не из имени файла: иначе можно прислать
+// «картинку» с именем x.html и получить HTML на домене магазина.
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+  'image/avif': '.avif',
+};
 
 @Module({
   imports: [
@@ -35,7 +45,8 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024;
             callback(null, directory);
           },
           filename: (_request, file, callback) => {
-            callback(null, `${Date.now()}-${randomUUID()}${extname(file.originalname).toLowerCase()}`);
+            const extension = IMAGE_EXTENSIONS[file.mimetype] ?? '.bin';
+            callback(null, `${Date.now()}-${randomUUID()}${extension}`);
           },
         }),
         limits: { fileSize: MAX_FILE_SIZE },

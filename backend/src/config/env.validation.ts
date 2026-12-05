@@ -16,6 +16,14 @@ export function validateEnv(raw: Record<string, unknown>): Record<string, unknow
     }
   }
 
+  const corsOrigins = String(raw.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (isProd && corsOrigins.length === 0) {
+    problems.push('CORS_ORIGINS обязателен в production (список доменов через запятую)');
+  }
+
   if (raw.MONGO_URI && !/^mongodb(\+srv)?:\/\//.test(String(raw.MONGO_URI))) {
     problems.push('MONGO_URI должен начинаться с mongodb:// или mongodb+srv://');
   }

@@ -101,6 +101,20 @@ async function run() {
     expect(health.db === 'connected', `MongoDB connected (${health.db})`);
     step('health: приложение и MongoDB доступны');
 
+    const healthResponse = await fetch(`${BASE}/health`);
+    expect(
+      healthResponse.headers.get('x-content-type-options') === 'nosniff',
+      'helmet: X-Content-Type-Options',
+    );
+    const corsResponse = await fetch(`${BASE}/health`, {
+      headers: { origin: 'http://localhost:5173' },
+    });
+    expect(
+      corsResponse.headers.get('access-control-allow-origin') === 'http://localhost:5173',
+      'CORS: разрешённый origin получает заголовок',
+    );
+    step('security: helmet и CORS настроены');
+
     // --- Персонал ---------------------------------------------------------
     const badLogin = await api('/auth/staff/login', {
       method: 'POST',
@@ -336,6 +350,12 @@ async function run() {
     expect(staffDelete.status === 403, 'удаление товара запрещено');
     step('permissions: права сотрудника ограничивают доступ');
 
+    const adminAsCustomer = await api(`/customers/${adminLogin.data.user.id}`, {
+      token: adminToken,
+    });
+    expect(adminAsCustomer.status === 404, 'персонал не отдаётся через /customers/:id');
+    step('permissions: /customers/:id отдаёт только клиентов');
+
     // --- Контент ----------------------------------------------------------
     const article = await api('/articles', {
       method: 'POST',
@@ -405,6 +425,15 @@ async function run() {
     const legalAdmin = await api('/legal', { token: adminToken });
     expect(legalAdmin.data[0].isVisible === false, 'админка видит скрытый документ');
     step('legal: переключатель видимости работает');
+
+    const bigLegal = await api('/legal', {
+      method: 'POST',
+      token: adminToken,
+      body: { title: 'Большой документ', content: `<p>${'а'.repeat(120_000)}</p>` },
+    });
+    expect(bigLegal.status === 201, `документ ~240 КБ сохранён (${bigLegal.status})`);
+    await api(`/legal/${bigLegal.data.id}`, { method: 'DELETE', token: adminToken });
+    step('legal: лимит тела 1 МБ (120 000 символов)');
 
     // --- Журнал -----------------------------------------------------------
     const audit = await api('/audit-logs', { token: adminToken });

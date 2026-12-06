@@ -73,6 +73,15 @@
       border-color: $color-brand;
       background: $color-brand;
     }
+
+    &:hover:not(:disabled) {
+      border-color: $color-text-muted;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $color-brand;
+      outline-offset: 2px;
+    }
   }
 
   .switch__thumb {
@@ -88,7 +97,7 @@
 
     .is-on & {
       transform: translateX(18px);
-      background: $color-brand;
+      background: #fff;
     }
   }
 

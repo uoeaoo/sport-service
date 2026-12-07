@@ -1,17 +1,19 @@
 <script lang="ts">
   interface Props {
     height?: string;
+    width?: string;
     radius?: string;
     circle?: boolean;
   }
 
-  let { height = '16px', radius = '4px', circle = false }: Props = $props();
+  let { height = '16px', width = '100%', radius = '4px', circle = false }: Props = $props();
 </script>
 
 <span
   class="skeleton"
   class:skeleton--circle={circle}
   style:height
+  style:width
   style:border-radius={circle ? '50%' : radius}
   aria-hidden="true"
 ></span>

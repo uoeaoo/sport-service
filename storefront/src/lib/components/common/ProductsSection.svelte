@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import ProductCard from './ProductCard.svelte';
-  import Skeleton from '../base/Skeleton.svelte';
+  import ProductCardSkeleton from './ProductCardSkeleton.svelte';
   import { catalogService } from '../../services/catalog.service';
   import type { CategoryNode, Product } from '../../api/types';
 
@@ -92,13 +92,9 @@
     {#if error}
       <p class="products__error">{error}</p>
     {:else if loading}
-      <div class="products__grid">
-        {#each Array(4) as _, index (index)}
-          <div class="products__skeleton">
-            <Skeleton height="220px" radius="8px" />
-            <Skeleton height="18px" />
-            <Skeleton height="18px" />
-          </div>
+      <div class="products__grid" aria-busy="true">
+        {#each Array(products.length || 4) as _, index (index)}
+          <ProductCardSkeleton />
         {/each}
       </div>
     {:else if products.length === 0}
@@ -177,15 +173,6 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: $space-md;
-  }
-
-  .products__skeleton {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: $space-sm;
-    border: 1px solid $color-border;
-    border-radius: $radius-md;
   }
 
   .products__empty,

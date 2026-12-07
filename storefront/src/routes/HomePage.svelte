@@ -6,6 +6,7 @@
   import MarqueeSection from '../lib/components/common/MarqueeSection.svelte';
   import GuaranteesSection from '../lib/components/common/GuaranteesSection.svelte';
   import FaqSection from '../lib/components/common/FaqSection.svelte';
+  import FaqSkeleton from '../lib/components/common/FaqSkeleton.svelte';
   import { siteService } from '../lib/services/site.service';
   import { catalogService } from '../lib/services/catalog.service';
   import type { BannerSlide, CategoryNode, FaqItem } from '../lib/api/types';
@@ -40,5 +41,7 @@
   <GuaranteesSection />
   {#if ready}
     <FaqSection items={faq} />
+  {:else}
+    <FaqSkeleton />
   {/if}
 </main>

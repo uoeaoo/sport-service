@@ -29,6 +29,7 @@
 
   const slides = $derived(banners.length > 0 ? banners : [fallback]);
   const current = $derived(slides[Math.min(index, slides.length - 1)]);
+  const progress = $derived(((index + 1) / slides.length) * 100);
 
   $effect(() => {
     if (index > slides.length - 1) index = 0;
@@ -98,22 +99,15 @@
     {#if slides.length > 1}
       <div class="hero__controls">
         <button class="hero__arrow" type="button" aria-label="Предыдущий слайд" onclick={() => go(index - 1)}>
-          <Images name="arrow-left" size={20} />
+          <Images name="arrow-left" size={14} />
         </button>
-        <div class="hero__dots">
-          {#each slides as slide, dotIndex (slide.id)}
-            <button
-              class="hero__dot"
-              class:is-active={dotIndex === index}
-              type="button"
-              aria-label={`Слайд ${dotIndex + 1}`}
-              aria-current={dotIndex === index}
-              onclick={() => go(dotIndex)}
-            ></button>
-          {/each}
-        </div>
+        <span class="hero__counter">{index + 1}</span>
+        <span class="hero__progress" aria-hidden="true">
+          <span class="hero__progress-fill" style:width={`${progress}%`}></span>
+        </span>
+        <span class="hero__counter">{slides.length}</span>
         <button class="hero__arrow" type="button" aria-label="Следующий слайд" onclick={() => go(index + 1)}>
-          <Images name="arrow-right" size={20} />
+          <Images name="arrow-right" size={14} />
         </button>
       </div>
     {/if}
@@ -122,14 +116,17 @@
 
 <style lang="scss">
   .hero {
+    padding-inline: clamp(16px, 2.08vw, 30px);
     background: $color-bg-soft;
   }
 
   .hero__slide {
     position: relative;
     display: flex;
-    align-items: center;
-    min-height: clamp(240px, 29.2vw, 421px);
+    align-items: flex-start;
+    width: min(100%, 1380px);
+    min-height: clamp(320px, 29.2vw, 421px);
+    margin-inline: auto;
     overflow: hidden;
     background: #12151c;
   }
@@ -164,8 +161,8 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-    padding-block: clamp(20px, 2.2vw, 34px) 24px;
+    gap: 0;
+    padding-block: 26px 70px;
     padding-inline: clamp(0px, 1.4vw, 20px);
   }
 
@@ -173,7 +170,8 @@
     display: inline-flex;
     align-items: center;
     height: 27px;
-    padding: 0 12px;
+    padding: 0 10px;
+    margin-bottom: clamp(24px, 3.9vw, 56px);
     border: 1px solid transparent;
     border-radius: $radius-sm;
     font-size: 14px;
@@ -184,6 +182,7 @@
 
   .hero__title {
     max-width: 620px;
+    margin-bottom: clamp(14px, 2.5vw, 36px);
     font-size: clamp(24px, 2.43vw, 35px);
     font-weight: 600;
     line-height: 1.1;
@@ -193,6 +192,7 @@
 
   .hero__subtitle {
     max-width: 460px;
+    margin-bottom: clamp(24px, 3vw, 44px);
     font-size: clamp(13px, 1.1vw, 16px);
     opacity: 0.9;
   }
@@ -200,15 +200,14 @@
   .hero__buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: $space-sm;
-    margin-top: $space-sm;
+    gap: 12px;
   }
 
   .hero__button {
     display: inline-flex;
     align-items: center;
-    height: 37px;
-    padding: 0 18px;
+    height: clamp(44px, 4vw, 58px);
+    padding: 0 clamp(20px, 1.9vw, 28px);
     border: 1px solid transparent;
     border-radius: $radius-sm;
     font-weight: 500;
@@ -246,47 +245,53 @@
 
   .hero__controls {
     position: absolute;
-    right: max(24px, calc((100vw - 1440px) / 2));
-    bottom: $space-lg;
+    left: clamp(24px, 3vw, 44px);
+    bottom: 30px;
     z-index: 3;
     display: flex;
     align-items: center;
-    gap: $space-md;
+    gap: 12px;
   }
 
   .hero__arrow {
     @include button-reset;
     @include flex-center;
-    width: 40px;
-    height: 40px;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgb(255 255 255 / 40%);
     border-radius: 50%;
-    background: rgb(255 255 255 / 16%);
+    background: rgb(255 255 255 / 10%);
     color: $color-white;
-    @include transition(background-color);
+    @include transition(background-color, border-color);
 
     &:hover {
       background: $color-primary;
+      border-color: $color-primary;
     }
   }
 
-  .hero__dots {
-    display: flex;
-    gap: 8px;
+  .hero__counter {
+    min-width: 10px;
+    color: $color-white;
+    font-size: 14px;
+    text-align: center;
   }
 
-  .hero__dot {
-    @include button-reset;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 45%);
-    @include transition(background-color, width);
+  .hero__progress {
+    display: block;
+    width: 64px;
+    height: 2px;
+    border-radius: $radius-pill;
+    background: rgb(255 255 255 / 40%);
+    overflow: hidden;
+  }
 
-    &.is-active {
-      width: 24px;
-      border-radius: $radius-pill;
-      background: $color-white;
-    }
+  .hero__progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: $color-white;
+    @include transition(width);
   }
 
   @include below(768px) {
@@ -295,14 +300,17 @@
     }
 
     .hero__controls {
-      right: 16px;
+      left: 16px;
       bottom: 16px;
+      gap: 8px;
     }
 
-    .hero__button {
-      height: 42px;
-      padding: 0 18px;
-      font-size: 13px;
+    .hero__progress {
+      width: 40px;
+    }
+
+    .hero__content {
+      padding-block: 20px 64px;
     }
   }
 </style>

@@ -31,7 +31,7 @@
   }
 
   .card-skeleton__media {
-    aspect-ratio: 1 / 1.05;
+    aspect-ratio: 1 / 1;
     background: $color-bg-soft;
   }
 

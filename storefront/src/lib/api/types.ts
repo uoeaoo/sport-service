@@ -19,6 +19,9 @@ export interface Product {
   loyaltyDiscountPercent: number | null;
   stock: number;
   status: 'ACTIVE' | 'HIDDEN';
+  isNew: boolean;
+  isHit: boolean;
+  isSale: boolean;
   images: string[];
   categoryId: string | null;
   subcategoryId: string | null;

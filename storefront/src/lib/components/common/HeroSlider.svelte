@@ -29,7 +29,9 @@
 
   const slides = $derived(banners.length > 0 ? banners : [fallback]);
   const current = $derived(slides[Math.min(index, slides.length - 1)]);
-  const progress = $derived(((index + 1) / slides.length) * 100);
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   $effect(() => {
     if (index > slides.length - 1) index = 0;
@@ -37,7 +39,7 @@
 
   // Автопрокрутка каждые 10 секунд; наведение мышью ставит на паузу.
   $effect(() => {
-    if (paused || slides.length < 2) return;
+    if (paused || reducedMotion || slides.length < 2) return;
     const timer = window.setInterval(() => {
       index = (index + 1) % slides.length;
     }, 10_000);
@@ -49,52 +51,62 @@
   }
 </script>
 
-<section
-  class="hero"
-  aria-roledescription="карусель"
-  aria-label="Баннеры"
-  onmouseenter={() => (paused = true)}
-  onmouseleave={() => (paused = false)}
->
-  <div class="hero__slide" style:color={current.textColor}>
-    {#if current.imageUrl}
-      <img class="hero__image" src={current.imageUrl} alt={current.imageAlt} />
-    {:else}
-      <div class="hero__placeholder" aria-hidden="true"></div>
-    {/if}
+<section class="hero" aria-roledescription="карусель" aria-label="Баннеры">
+  <div
+    class="hero__viewport"
+    onmouseenter={() => (paused = true)}
+    onmouseleave={() => (paused = false)}
+  >
+    {#each slides as slide, slideIndex (slide.id)}
+      <div
+        class="hero__slide"
+        class:is-active={slideIndex === index}
+        aria-hidden={slideIndex !== index}
+        inert={slideIndex !== index}
+        style:color={slide.textColor}
+      >
+        {#if slide.imageUrl}
+          <img class="hero__image" src={slide.imageUrl} alt={slide.imageAlt} />
+        {:else}
+          <div class="hero__placeholder" aria-hidden="true"></div>
+        {/if}
 
-    <div class="container hero__content">
-      {#if current.badgeText}
-        <span
-          class="hero__badge"
-          style:color={current.badgeTextColor}
-          style:background={current.badgeBackgroundColor}
-          style:border-color={current.badgeBorderColor || 'transparent'}
-        >
-          {current.badgeText}
-        </span>
-      {/if}
-      <h1 class="hero__title">{current.title}</h1>
-      {#if current.subtitle}
-        <p class="hero__subtitle">{current.subtitle}</p>
-      {/if}
-
-      {#if current.buttons.length > 0}
-        <div class="hero__buttons">
-          {#each current.buttons as button (button.label + button.href)}
-            <a
-              class="hero__button"
-              class:hero__button--primary={button.style === 'primary'}
-              class:hero__button--secondary={button.style === 'secondary'}
-              class:hero__button--outline={button.style === 'outline'}
-              href={button.href}
+        <div class="container hero__content">
+          {#if slide.badgeText}
+            <span
+              class="hero__badge"
+              style:color={slide.badgeTextColor}
+              style:background={slide.badgeBackgroundColor}
+              style:border-color={slide.badgeBorderColor || 'transparent'}
             >
-              {button.label}
-            </a>
-          {/each}
+              {slide.badgeText}
+            </span>
+          {/if}
+          <svelte:element this={slideIndex === 0 ? 'h1' : 'p'} class="hero__title">
+            {slide.title}
+          </svelte:element>
+          {#if slide.subtitle}
+            <p class="hero__subtitle">{slide.subtitle}</p>
+          {/if}
+
+          {#if slide.buttons.length > 0}
+            <div class="hero__buttons">
+              {#each slide.buttons as button (button.label + button.href)}
+                <a
+                  class="hero__button"
+                  class:hero__button--primary={button.style === 'primary'}
+                  class:hero__button--secondary={button.style === 'secondary'}
+                  class:hero__button--outline={button.style === 'outline'}
+                  href={button.href}
+                >
+                  {button.label}
+                </a>
+              {/each}
+            </div>
+          {/if}
         </div>
-      {/if}
-    </div>
+      </div>
+    {/each}
 
     {#if slides.length > 1}
       <div class="hero__controls">
@@ -102,9 +114,11 @@
           <Images name="arrow-left" size={14} />
         </button>
         <span class="hero__counter">{index + 1}</span>
-        <span class="hero__progress" aria-hidden="true">
-          <span class="hero__progress-fill" style:width={`${progress}%`}></span>
-        </span>
+        {#key index}
+          <span class="hero__progress" aria-hidden="true">
+            <span class="hero__progress-fill"></span>
+          </span>
+        {/key}
         <span class="hero__counter">{slides.length}</span>
         <button class="hero__arrow" type="button" aria-label="Следующий слайд" onclick={() => go(index + 1)}>
           <Images name="arrow-right" size={14} />
@@ -120,16 +134,29 @@
     background: $color-bg;
   }
 
-  .hero__slide {
+  .hero__viewport {
     position: relative;
-    display: flex;
-    align-items: flex-start;
     width: min(100%, 1380px);
     min-height: clamp(320px, 29.2vw, 421px);
     margin-inline: auto;
     overflow: hidden;
     border-radius: 12px;
     background: #12151c;
+  }
+
+  .hero__slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 350ms ease;
+
+    &.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
   }
 
   .hero__image {
@@ -289,10 +316,34 @@
 
   .hero__progress-fill {
     display: block;
+    width: 100%;
     height: 100%;
     border-radius: inherit;
     background: $color-white;
-    @include transition(width);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: hero-progress 10s linear forwards;
+  }
+
+  .hero__viewport:hover .hero__progress-fill {
+    animation-play-state: paused;
+  }
+
+  @keyframes hero-progress {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__slide {
+      transition: none;
+    }
+
+    .hero__progress-fill {
+      animation: none;
+      transform: scaleX(0);
+    }
   }
 
   @include below(768px) {

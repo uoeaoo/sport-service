@@ -13,6 +13,18 @@
   const image = $derived(product.images?.[0] ?? '');
   const hasDiscount = $derived((product.discountPercent ?? 0) > 0);
   const available = $derived(product.stock > 0);
+  const badge = $derived(
+    product.isSale || hasDiscount
+      ? {
+          tone: 'salmon' as const,
+          text: hasDiscount ? `−${product.discountPercent}%` : 'Распродажа',
+        }
+      : product.isHit
+        ? { tone: 'primary' as const, text: 'Хит' }
+        : product.isNew
+          ? { tone: 'green' as const, text: 'Новинка' }
+          : null,
+  );
 
   function addToCart(): void {
     cartActions.add({
@@ -27,10 +39,8 @@
 
 <article class="card">
   <div class="card__media">
-    {#if hasDiscount}
-      <Badge tone="salmon">−{product.discountPercent}%</Badge>
-    {:else if available}
-      <Badge tone="green">Новинка</Badge>
+    {#if badge}
+      <Badge tone={badge.tone}>{badge.text}</Badge>
     {/if}
 
     <a class="card__image-link" href={`/product/${product.slug}`}>
@@ -91,7 +101,7 @@
 
   .card__media {
     position: relative;
-    aspect-ratio: 1 / 1.05;
+    aspect-ratio: 1 / 1;
     background: $color-white;
 
     :global(.badge) {

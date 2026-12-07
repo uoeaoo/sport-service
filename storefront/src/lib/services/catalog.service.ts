@@ -1,6 +1,11 @@
 import { api } from '../api/client';
 import type { CategoryNode, Paginated, Product } from '../api/types';
 
+export interface SearchSuggestions {
+  categories: Array<{ id: string; name: string; slug: string }>;
+  products: Product[];
+}
+
 export interface ProductsQuery {
   page?: number;
   limit?: number;
@@ -22,6 +27,9 @@ export const catalogService = {
       search: query.search,
       sort: query.sort,
     }),
+
+  search: (query: string): Promise<SearchSuggestions> =>
+    api.get<SearchSuggestions>('/catalog/search', { q: query }),
 
   product: (slug: string): Promise<Product> =>
     api.get<Product>(`/catalog/products/${encodeURIComponent(slug)}`),

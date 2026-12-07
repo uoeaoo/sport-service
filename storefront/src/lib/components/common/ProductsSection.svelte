@@ -232,9 +232,33 @@
     }
   }
 
-  @include below(600px) {
+  @include below(768px) {
     .products__grid {
-      grid-template-columns: 1fr;
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+
+      :global(.card),
+      :global(.card-skeleton) {
+        flex: 0 0 72%;
+        scroll-snap-align: start;
+      }
+    }
+  }
+
+  @include below(480px) {
+    .products__grid {
+      :global(.card),
+      :global(.card-skeleton) {
+        flex-basis: 82%;
+      }
     }
   }
 </style>

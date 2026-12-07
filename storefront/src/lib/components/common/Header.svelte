@@ -3,8 +3,9 @@
   import Portal from 'svelte-portal';
   import Images from '../images/Images.svelte';
   import { navigate } from '../../router/router';
+  import { catalogService } from '../../services/catalog.service';
   import { cartCount } from '../../stores/cart.store';
-  import type { SiteSettings } from '../../api/types';
+  import type { Product, SiteSettings } from '../../api/types';
 
   interface Props {
     settings?: SiteSettings | null;
@@ -14,6 +15,11 @@
 
   let menuOpen = $state(false);
   let query = $state('');
+  let suggestionsOpen = $state(false);
+  let suggestionsLoading = $state(false);
+  let suggestedCategories = $state<Array<{ id: string; name: string; slug: string }>>([]);
+  let suggestedProducts = $state<Product[]>([]);
+  let searchTimer: number | undefined;
 
   const navLinks = [
     { href: '/catalog', label: 'Каталог' },
@@ -34,7 +40,9 @@
 
   const phone = $derived(settings?.phones?.[0]?.value ?? '');
   const schedule = $derived(settings?.schedule?.[0]?.value ?? '');
-  const socials = $derived(settings?.socials ?? []);
+  const socials = $derived(
+    (settings?.socials ?? []).filter((social) => social.icon !== 'whatsapp'),
+  );
 
   const socialLabels: Record<string, string> = {
     vk: 'VK',
@@ -48,7 +56,42 @@
   function submitSearch(event: SubmitEvent): void {
     event.preventDefault();
     const value = query.trim();
+    suggestionsOpen = false;
     navigate(value ? `/catalog?search=${encodeURIComponent(value)}` : '/catalog');
+  }
+
+  function onSearchInput(): void {
+    window.clearTimeout(searchTimer);
+    const value = query.trim();
+
+    if (value.length < 2) {
+      suggestionsOpen = false;
+      suggestedCategories = [];
+      suggestedProducts = [];
+      suggestionsLoading = false;
+      return;
+    }
+
+    suggestionsLoading = true;
+    suggestionsOpen = true;
+    searchTimer = window.setTimeout(async () => {
+      try {
+        const result = await catalogService.search(value);
+        suggestedCategories = result.categories;
+        suggestedProducts = result.products;
+      } catch {
+        suggestedCategories = [];
+        suggestedProducts = [];
+      } finally {
+        suggestionsLoading = false;
+      }
+    }, 250);
+  }
+
+  function pickSuggestion(path: string): void {
+    suggestionsOpen = false;
+    query = '';
+    navigate(path);
   }
 
   function closeMenu(): void {
@@ -62,8 +105,18 @@
     };
   });
 
-  onMount(() => () => {
-    document.body.style.overflow = '';
+  onMount(() => {
+    const onDocumentClick = (event: MouseEvent): void => {
+      if (!(event.target as Element).closest('.header__search-wrap')) {
+        suggestionsOpen = false;
+      }
+    };
+    document.addEventListener('click', onDocumentClick);
+
+    return () => {
+      document.removeEventListener('click', onDocumentClick);
+      document.body.style.overflow = '';
+    };
   });
 </script>
 
@@ -87,7 +140,7 @@
               aria-label={socialLabels[social.icon] ?? social.icon}
               title={socialLabels[social.icon] ?? social.icon}
             >
-              {socialLabels[social.icon] ?? social.icon}
+              <Images name={social.icon} size={16} />
             </a>
           {/each}
         </div>
@@ -123,18 +176,66 @@
       Каталог
     </a>
 
-    <form class="header__search" onsubmit={submitSearch}>
-      <input
-        class="header__search-input"
-        type="search"
-        placeholder="Поиск"
-        bind:value={query}
-        aria-label="Поиск по каталогу"
-      />
-      <button class="header__search-button" type="submit" aria-label="Найти">
-        <Images name="search" size={18} />
-      </button>
-    </form>
+    <div class="header__search-wrap">
+      <form class="header__search" onsubmit={submitSearch}>
+        <input
+          class="header__search-input"
+          type="search"
+          placeholder="Поиск"
+          bind:value={query}
+          aria-label="Поиск по каталогу"
+          oninput={onSearchInput}
+          onkeydown={(event) => {
+            if (event.key === 'Escape') suggestionsOpen = false;
+          }}
+        />
+        <button class="header__search-button" type="submit" aria-label="Найти">
+          <Images name="search" size={18} />
+        </button>
+      </form>
+
+      {#if suggestionsOpen}
+        <div class="search-popover">
+          {#if suggestionsLoading}
+            <span class="search-popover__empty">Ищем…</span>
+          {:else if suggestedCategories.length === 0 && suggestedProducts.length === 0}
+            <span class="search-popover__empty">Ничего не найдено</span>
+          {:else}
+            {#if suggestedCategories.length > 0}
+              <span class="search-popover__label">Категории</span>
+              {#each suggestedCategories as category (category.id)}
+                <button
+                  class="search-popover__item"
+                  type="button"
+                  onclick={() => pickSuggestion(`/catalog?category=${category.id}`)}
+                >
+                  {category.name}
+                </button>
+              {/each}
+            {/if}
+
+            {#if suggestedProducts.length > 0}
+              <span class="search-popover__label">Товары</span>
+              {#each suggestedProducts as product (product.id)}
+                <button
+                  class="search-popover__item search-popover__item--product"
+                  type="button"
+                  onclick={() => pickSuggestion(`/product/${product.slug}`)}
+                >
+                  {#if product.images[0]}
+                    <img src={product.images[0]} alt="" />
+                  {/if}
+                  <span>{product.name}</span>
+                  <span class="search-popover__price">
+                    {product.finalPrice.toLocaleString('ru-RU')} ₽
+                  </span>
+                </button>
+              {/each}
+            {/if}
+          {/if}
+        </div>
+      {/if}
+    </div>
 
     <div class="header__actions">
       <a class="header__action" href="/compare" aria-label="Сравнение">
@@ -237,18 +338,14 @@
 
   .header__social {
     @include flex-center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: $color-surface;
-    color: $color-muted;
-    font-size: 9px;
-    font-weight: 700;
-    @include transition(background-color, color);
+    width: 22px;
+    height: 22px;
+    border-radius: $radius-sm;
+    @include transition(background-color, opacity);
 
     &:hover {
-      background: $color-primary;
-      color: $color-white;
+      background: $color-bg-soft;
+      opacity: 0.8;
     }
   }
 
@@ -309,10 +406,15 @@
     }
   }
 
-  .header__search {
-    display: flex;
+  .header__search-wrap {
+    position: relative;
     flex: 1;
     max-width: 520px;
+  }
+
+  .header__search {
+    display: flex;
+    width: 100%;
     height: 42px;
     border: 1px solid $color-border;
     border-radius: $radius-sm;
@@ -331,6 +433,70 @@
     outline: none;
     font: inherit;
     font-size: 14px;
+  }
+
+  .search-popover {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 420px;
+    padding: 8px;
+    overflow-y: auto;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    background: $color-white;
+    box-shadow: $shadow-popover;
+  }
+
+  .search-popover__label {
+    padding: 8px 10px 4px;
+    color: $color-muted;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .search-popover__empty {
+    padding: 14px 10px;
+    color: $color-muted;
+    font-size: 13px;
+  }
+
+  .search-popover__item {
+    @include button-reset;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: $radius-sm;
+    text-align: left;
+    font-size: 14px;
+    @include transition(background-color);
+
+    &:hover {
+      background: $color-bg-soft;
+    }
+  }
+
+  .search-popover__item--product img {
+    width: 34px;
+    height: 34px;
+    border-radius: $radius-sm;
+    object-fit: cover;
+  }
+
+  .search-popover__price {
+    margin-left: auto;
+    color: $color-muted;
+    font-size: 13px;
+    white-space: nowrap;
   }
 
   .header__search-button {

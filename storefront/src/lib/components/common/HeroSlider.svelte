@@ -116,8 +116,8 @@
 
 <style lang="scss">
   .hero {
-    padding-inline: clamp(16px, 2.08vw, 30px);
-    background: $color-bg-soft;
+    padding: clamp(20px, 2.1vw, 30px) clamp(16px, 2.08vw, 30px) clamp(24px, 2.8vw, 40px);
+    background: $color-bg;
   }
 
   .hero__slide {
@@ -128,6 +128,7 @@
     min-height: clamp(320px, 29.2vw, 421px);
     margin-inline: auto;
     overflow: hidden;
+    border-radius: 12px;
     background: #12151c;
   }
 

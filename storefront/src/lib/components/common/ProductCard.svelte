@@ -92,7 +92,7 @@
   .card__media {
     position: relative;
     aspect-ratio: 1 / 1.05;
-    background: $color-bg-soft;
+    background: $color-white;
 
     :global(.badge) {
       position: absolute;
@@ -109,10 +109,11 @@
   }
 
   .card__image {
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    mix-blend-mode: multiply;
+    object-fit: cover;
+    object-position: center;
   }
 
   .card__image-placeholder {

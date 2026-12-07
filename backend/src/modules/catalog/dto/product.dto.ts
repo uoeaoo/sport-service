@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  IsBoolean,
   IsArray,
   IsIn,
   IsInt,
@@ -84,6 +85,21 @@ export class CreateProductDto {
   @IsOptional()
   @IsIn(Object.values(PRODUCT_STATUSES))
   status?: ProductStatus;
+
+  @ApiPropertyOptional({ default: false, description: 'Метка «Новинка»' })
+  @IsOptional()
+  @IsBoolean()
+  isNew?: boolean;
+
+  @ApiPropertyOptional({ default: false, description: 'Метка «Хит»' })
+  @IsOptional()
+  @IsBoolean()
+  isHit?: boolean;
+
+  @ApiPropertyOptional({ default: false, description: 'Метка «Распродажа»' })
+  @IsOptional()
+  @IsBoolean()
+  isSale?: boolean;
 
   @ApiPropertyOptional({ type: [String], description: 'Ссылки на изображения' })
   @IsOptional()

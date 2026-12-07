@@ -27,6 +27,19 @@ export class CatalogController {
     return this.productsService.list(query, true);
   }
 
+  @Get('search')
+  @ApiOperation({ summary: 'Подсказки поиска: категории и товары (публично)' })
+  async search(@Query('q') q?: string) {
+    const term = (q ?? '').trim();
+    if (term.length < 2) return { categories: [], products: [] };
+
+    const [categories, products] = await Promise.all([
+      this.categoriesService.search(term, 5),
+      this.productsService.list({ page: 1, limit: 5, search: term }, true),
+    ]);
+    return { categories, products: products.items };
+  }
+
   @Get('products/:idOrSlug')
   @ApiOperation({ summary: 'Карточка активного товара по id или slug' })
   product(@Param('idOrSlug') idOrSlug: string) {

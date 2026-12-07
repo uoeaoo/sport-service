@@ -27,6 +27,9 @@ import type {
   UpdateSubcategoryDto,
 } from './dto/category.dto';
 
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export interface SubcategoryNode {
   id: string;
   name: string;
@@ -58,6 +61,23 @@ export class CategoriesService {
   ) {}
 
   /** Дерево категорий с количеством активных товаров. */
+  async search(
+    term: string,
+    limit = 5,
+  ): Promise<{ id: string; name: string; slug: string }[]> {
+    const rx = new RegExp(escapeRegex(term), 'i');
+    const categories = await this.categoryModel
+      .find({ name: rx })
+      .sort({ sortOrder: 1, name: 1 })
+      .limit(limit)
+      .exec();
+    return categories.map((category) => ({
+      id: category._id.toString(),
+      name: category.name,
+      slug: category.slug,
+    }));
+  }
+
   async tree(): Promise<CategoryNode[]> {
     const [categories, subcategories, categoryCounts, subcategoryCounts] =
       await Promise.all([

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import ProductCard from './ProductCard.svelte';
   import ProductCardSkeleton from './ProductCardSkeleton.svelte';
   import { catalogService } from '../../services/catalog.service';
@@ -7,22 +6,48 @@
 
   interface Props {
     categories: CategoryNode[];
+    ready?: boolean;
   }
 
-  let { categories }: Props = $props();
+  let { categories, ready = false }: Props = $props();
 
   let products = $state<Product[]>([]);
   let loading = $state(true);
+  let refreshing = $state(false);
   let error = $state<string | null>(null);
   let activeSubcategory = $state('');
+  let loadToken = 0;
 
   const category = $derived(categories[0] ?? null);
   const tabs = $derived(category?.subcategories ?? []);
   const title = $derived(category?.name ?? 'Популярные товары');
 
+  /** Догружаем картинки до подмены сетки, чтобы не было вспышки пустых карточек. */
+  async function preloadImages(items: Product[]): Promise<void> {
+    await Promise.all(
+      items.map((product) => {
+        const src = product.images?.[0];
+        if (!src) return Promise.resolve();
+        return new Promise<void>((resolve) => {
+          const image = new Image();
+          image.onload = () => resolve();
+          image.onerror = () => resolve();
+          image.src = src;
+        });
+      }),
+    );
+  }
+
   async function load(): Promise<void> {
-    loading = true;
+    const token = ++loadToken;
+    const firstLoad = products.length === 0;
+
+    // Скелетон — только на первой загрузке. При смене подкатегории держим
+    // старые карточки, пока не придут новые: так нет мигания.
+    loading = firstLoad;
+    refreshing = !firstLoad;
     error = null;
+
     try {
       const response = await catalogService.products({
         limit: 8,
@@ -30,28 +55,35 @@
         subcategoryId: activeSubcategory || undefined,
         sort: 'new',
       });
+      if (token !== loadToken) return;
+
+      await preloadImages(response.items);
+      if (token !== loadToken) return;
+
       products = response.items;
     } catch (cause) {
+      if (token !== loadToken) return;
       error = cause instanceof Error ? cause.message : 'Не удалось загрузить товары';
     } finally {
-      loading = false;
+      if (token === loadToken) {
+        loading = false;
+        refreshing = false;
+      }
     }
   }
 
-  onMount(load);
-
-  let previousCategory = $state('');
+  // Один источник загрузки: ждём категории и реагируем на таб.
+  let lastKey = '';
   $effect(() => {
-    const id = category?.id ?? '';
-    if (id === previousCategory) return;
-    previousCategory = id;
-    activeSubcategory = '';
+    if (!ready) return;
+    const key = `${category?.id ?? 'all'}|${activeSubcategory}`;
+    if (key === lastKey) return;
+    lastKey = key;
     void load();
   });
 
   function selectTab(id: string): void {
     activeSubcategory = id;
-    void load();
   }
 </script>
 
@@ -91,16 +123,16 @@
 
     {#if error}
       <p class="products__error">{error}</p>
-    {:else if loading}
+    {:else if loading && products.length === 0}
       <div class="products__grid" aria-busy="true">
-        {#each Array(products.length || 4) as _, index (index)}
+        {#each Array(4) as _, index (index)}
           <ProductCardSkeleton />
         {/each}
       </div>
     {:else if products.length === 0}
       <p class="products__empty">Товары появятся, как только их добавят в админке.</p>
     {:else}
-      <div class="products__grid">
+      <div class="products__grid" class:is-refreshing={refreshing} aria-busy={refreshing}>
         {#each products as product (product.id)}
           <ProductCard {product} />
         {/each}

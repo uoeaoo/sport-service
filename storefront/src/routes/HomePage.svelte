@@ -36,7 +36,7 @@
 <main>
   <HeroSlider {banners} />
   <FeaturesStrip />
-  <ProductsSection {categories} />
+  <ProductsSection {categories} {ready} />
   <MarqueeSection />
   <GuaranteesSection />
   {#if ready}

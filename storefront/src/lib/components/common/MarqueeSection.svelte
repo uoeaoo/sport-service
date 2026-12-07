@@ -5,7 +5,6 @@
   const rows = [
     { id: 'row-1', items: images, reverse: false },
     { id: 'row-2', items: [...images].reverse(), reverse: true },
-    { id: 'row-3', items: images, reverse: false },
   ];
 </script>
 
@@ -54,7 +53,7 @@
 
   .marquee__track {
     display: flex;
-    gap: 12px;
+    gap: 14px;
     width: max-content;
     animation: marquee-left 48s linear infinite;
 
@@ -70,7 +69,7 @@
 
   .marquee__image {
     width: auto;
-    height: clamp(120px, 13vw, 220px);
+    height: clamp(144px, 15.6vw, 264px);
     border-radius: $radius-md;
     object-fit: cover;
     flex-shrink: 0;

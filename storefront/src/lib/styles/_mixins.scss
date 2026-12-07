@@ -1,0 +1,63 @@
+@use 'tokens' as *;
+
+// Брейкпоинты из ТЗ: 2560, 1980, 1440, 1366, 1280, 1024, 900, 800, 768, 600, 300.
+@mixin below($width) {
+  @media (max-width: $width) {
+    @content;
+  }
+}
+
+@mixin above($width) {
+  @media (min-width: $width) {
+    @content;
+  }
+}
+
+@mixin container {
+  width: min(100% - 48px, $container);
+  margin-inline: auto;
+
+  @include below(768px) {
+    width: min(100% - 32px, $container);
+  }
+}
+
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin button-reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+@mixin transition($properties...) {
+  transition: $properties $transition;
+}
+
+@mixin hover-lift {
+  @include transition(transform, box-shadow);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $shadow-card;
+  }
+}
+
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

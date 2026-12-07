@@ -20,6 +20,9 @@
   import CustomersPage from './routes/operations/CustomersPage.svelte';
   import LogsPage from './routes/operations/LogsPage.svelte';
   import LoyaltyCardsPage from './routes/operations/LoyaltyCardsPage.svelte';
+  import BannersPage from './routes/content/BannersPage.svelte';
+  import FaqPage from './routes/content/FaqPage.svelte';
+  import SiteSettingsPage from './routes/settings/SiteSettingsPage.svelte';
   import EmptyState from './lib/components/common/EmptyState.svelte';
 
   let ready = $state(false);
@@ -45,6 +48,8 @@
     '/subcategories': { title: 'Подкатегории', component: SubcategoriesPage },
     '/articles': { title: 'Статьи', component: ArticlesPage },
     '/legal': { title: 'Юридическая информация', component: LegalPage },
+    '/banners': { title: 'Баннеры', component: BannersPage },
+    '/faq': { title: 'FAQ', component: FaqPage },
     '/promotions': { title: 'Акции', component: PromotionsPage },
     '/orders': { title: 'Заказы', component: OrdersPage },
     '/customers': { title: 'Клиенты', component: CustomersPage },
@@ -53,6 +58,7 @@
     '/delivery-methods': { title: 'Методы доставки', component: DeliveryMethodsPage },
     '/payment-methods': { title: 'Методы оплаты', component: PaymentMethodsPage },
     '/loyalty-cards': { title: 'Карты лояльности', component: LoyaltyCardsPage },
+    '/site-settings': { title: 'Контакты и соцсети', component: SiteSettingsPage },
   };
 
   const current = $derived(pages[$route] ?? null);

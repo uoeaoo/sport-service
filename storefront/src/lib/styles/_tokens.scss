@@ -1,0 +1,38 @@
+// Дизайн-токены витрины (из макета Figma).
+$color-primary: #2f6db9;
+$color-primary-dark: #245a9b;
+$color-primary-soft: #e8f0fa;
+$color-text: #282739;
+$color-muted: #5d6c7b;
+$color-bg: #ffffff;
+$color-bg-soft: #f4f7fb;
+$color-surface: #f0f1f5;
+$color-border: #e3e7ee;
+$color-accent: #ffd12e;
+$color-green: #75d14a;
+$color-salmon: #ee685f;
+$color-red: #fc3f1d;
+$color-white: #ffffff;
+
+$font-family: 'Jost', 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-pill: 999px;
+
+$space-xs: 4px;
+$space-sm: 8px;
+$space-md: 16px;
+$space-lg: 24px;
+$space-xl: 40px;
+$space-2xl: 64px;
+$space-3xl: 96px;
+
+$container: 1440px;
+$container-wide: 1920px;
+
+$shadow-card: 0 8px 24px rgb(40 39 57 / 6%);
+$shadow-popover: 0 16px 40px rgb(40 39 57 / 14%);
+
+$transition: 180ms ease;

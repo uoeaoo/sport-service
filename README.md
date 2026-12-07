@@ -6,7 +6,7 @@
 shop-platform/
 ├── backend/      NestJS + TypeScript, модульная архитектура, MongoDB (Mongoose)
 ├── admin/        Svelte 5 + TypeScript + SCSS + Zustand + Portal (админ-панель)
-├── storefront/   Фронтенд магазина — пока папка-заглушка (см. storefront/README.md)
+├── storefront/   Витрина: Svelte 5 + TS + SCSS + Zustand + Portal (главная)
 ├── docs/         ТЗ и карта покрытия требований
 ├── docker-compose.yml  Mailhog (письма в dev) + локальная Mongo (профиль local-mongo)
 └── package.json  Удобные скрипты для всех проектов
@@ -50,8 +50,9 @@ docker compose up -d mailhog      # SMTP :1025, веб-интерфейс http:/
 #    в backend/.env: SMTP_HOST=localhost, SMTP_PORT=1025, SMTP_SECURE=false
 
 # 4. Запуск
-npm run dev:backend   # http://localhost:3000  (Swagger: /docs)
-npm run dev:admin     # http://localhost:5173  (проксирует /api на backend)
+npm run dev:backend     # http://localhost:3000  (Swagger: /docs)
+npm run dev:admin       # http://localhost:5173  (проксирует /api на backend)
+npm run dev:storefront  # http://localhost:5174  (проксирует /api и /uploads на backend)
 ```
 
 Без `SMTP_HOST` письма не отправляются, а печатаются в лог backend — код подтверждения
@@ -65,9 +66,10 @@ npm run test         # только юнит-тесты backend (14)
 npm run test:smoke   # сквозной сценарий backend (34 проверки) на in-memory MongoDB
 npm run test:e2e     # Playwright: формы админки + проверка данных в БД
 npm run check:admin  # svelte-check + tsc для админки
+npm run check:storefront  # svelte-check для витрины
 npm run lint:backend  # ESLint (в CI — без автофикса)
 npm run db:check     # проверка подключения к MongoDB из backend/.env
-npm run verify       # build + check:admin + test:smoke — полная проверка перед коммитом
+npm run verify       # build + check:admin + check:storefront + test:smoke
 ```
 
 Тесты запускаются автоматически перед каждой сборкой: у корневого `build` есть

@@ -8,6 +8,9 @@
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { unlink } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import sharp from 'sharp';
 
 const PORT = 3999;
 const BASE = `http://127.0.0.1:${PORT}/api/v1`;
@@ -564,6 +567,104 @@ async function run() {
     expect(bigLegal.status === 201, `документ ~240 КБ сохранён (${bigLegal.status})`);
     await api(`/legal/${bigLegal.data.id}`, { method: 'DELETE', token: adminToken });
     step('legal: лимит тела 1 МБ (120 000 символов)');
+
+    // --- Контент главной: баннеры, FAQ, контакты --------------------------
+    const banner = await api('/banners', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        title: 'Smoke баннер',
+        imageUrl: '/uploads/banner.webp',
+        badgeText: 'Новинка',
+        buttons: [{ label: 'В каталог', href: '/catalog', style: 'primary' }],
+      },
+    });
+    expect(banner.status === 201, `баннер создан (${banner.status})`);
+    const publicBanners = await api('/site/banners');
+    expect(
+      publicBanners.data.some((item) => item.id === banner.data.id),
+      'баннер виден публично',
+    );
+
+    const updatedBanner = await api(`/banners/${banner.data.id}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { title: 'Smoke баннер 2' },
+    });
+    expect(updatedBanner.data.title === 'Smoke баннер 2', 'баннер обновляется');
+
+    await api(`/banners/${banner.data.id}`, { method: 'DELETE', token: adminToken });
+    const bannersAfterDelete = await api('/site/banners');
+    expect(
+      !bannersAfterDelete.data.some((item) => item.id === banner.data.id),
+      'баннер удаляется',
+    );
+
+    const faq = await api('/faq', {
+      method: 'POST',
+      token: adminToken,
+      body: { question: 'Smoke вопрос?', answer: 'Smoke ответ' },
+    });
+    expect(faq.status === 201, `FAQ создан (${faq.status})`);
+    const publicFaq = await api('/site/faq');
+    expect(
+      publicFaq.data.some((item) => item.id === faq.data.id),
+      'FAQ виден публично',
+    );
+    await api(`/faq/${faq.data.id}`, { method: 'DELETE', token: adminToken });
+
+    const settings = await api('/site-settings', {
+      method: 'PATCH',
+      token: adminToken,
+      body: {
+        phones: [{ label: 'Офис', value: '+7 999 000-00-00' }],
+        socials: [{ icon: 'telegram', url: 'https://t.me/smoke' }],
+      },
+    });
+    expect(
+      settings.data.phones?.[0]?.value === '+7 999 000-00-00',
+      'контакты сохраняются',
+    );
+    const publicSettings = await api('/site/settings');
+    expect(
+      publicSettings.data.socials?.[0]?.icon === 'telegram',
+      'соцсети видны публично',
+    );
+    step('site: баннеры, FAQ и контакты');
+
+    const bannerPng = await sharp({
+      create: { width: 1600, height: 600, channels: 3, background: '#2F6DB9' },
+    })
+      .png()
+      .toBuffer();
+    const bannerForm = new FormData();
+    bannerForm.append('file', new Blob([bannerPng], { type: 'image/png' }), 'banner.png');
+    const uploadResponse = await fetch(`${BASE}/uploads/banner`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${adminToken}` },
+      body: bannerForm,
+    });
+    const uploaded = await uploadResponse.json();
+    expect(uploadResponse.status === 201, `баннер загружен (${uploadResponse.status})`);
+    expect(String(uploaded.url).endsWith('.webp'), 'баннер конвертирован в WebP');
+    await unlink(resolve(process.cwd(), '.tmp-uploads', uploaded.filename)).catch(
+      () => undefined,
+    );
+
+    const smallPng = await sharp({
+      create: { width: 800, height: 300, channels: 3, background: '#000000' },
+    })
+      .png()
+      .toBuffer();
+    const smallForm = new FormData();
+    smallForm.append('file', new Blob([smallPng], { type: 'image/png' }), 'small.png');
+    const smallResponse = await fetch(`${BASE}/uploads/banner`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${adminToken}` },
+      body: smallForm,
+    });
+    expect(smallResponse.status === 400, 'маленький баннер отклоняется');
+    step('site: загрузка баннера (WebP + минимальный размер)');
 
     // --- Журнал -----------------------------------------------------------
     const audit = await api('/audit-logs', { token: adminToken });

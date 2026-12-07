@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from '../base/Icon.svelte';
+  import Images from '../images/Images.svelte';
 
   const main = [
     {
@@ -45,7 +45,7 @@
     <div class="guarantees__grid">
       {#each main as item (item.title)}
         <article class="guarantee">
-          <span class="guarantee__icon"><Icon name={item.icon} size={26} /></span>
+          <span class="guarantee__icon"><Images name={item.icon} size={26} /></span>
           <h3 class="guarantee__title">{item.title}</h3>
           <p class="guarantee__text">{item.text}</p>
         </article>
@@ -55,7 +55,7 @@
     <div class="guarantees__grid guarantees__grid--compact">
       {#each extra as item (item.title)}
         <article class="guarantee guarantee--compact">
-          <span class="guarantee__icon"><Icon name={item.icon} size={22} /></span>
+          <span class="guarantee__icon"><Images name={item.icon} size={22} /></span>
           <h3 class="guarantee__title">{item.title}</h3>
           <p class="guarantee__text">{item.text}</p>
         </article>

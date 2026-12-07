@@ -193,6 +193,11 @@
     gap: 2px;
     flex: 1;
     overflow-y: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   .nav__group {

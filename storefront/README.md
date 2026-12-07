@@ -27,7 +27,8 @@ src/
 │   ├── router/              history-роутер (pushState/popstate)
 │   ├── styles/              токены, миксины, глобальные стили
 │   └── components/
-│       ├── base/            Button, Icon, Skeleton, Badge, Accordion
+│       ├── base/            Button, Skeleton, Badge, Accordion
+│       ├── images/          Images.svelte + SVG-файлы иконок
 │       └── common/          Header, Footer, HeroSlider, ProductsSection,
 │                            ProductCard, MarqueeSection, GuaranteesSection, FaqSection
 └── routes/

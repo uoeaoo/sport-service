@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Portal from 'svelte-portal';
-  import Icon from '../base/Icon.svelte';
+  import Images from '../images/Images.svelte';
   import { navigate } from '../../router/router';
   import { cartCount } from '../../stores/cart.store';
   import type { SiteSettings } from '../../api/types';
@@ -93,7 +93,7 @@
         </div>
         {#if phone}
           <a class="header__phone" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>
-            <Icon name="phone" size={14} />
+            <Images name="phone" size={14} />
             {phone}
           </a>
         {/if}
@@ -111,7 +111,7 @@
       aria-label="Открыть меню"
       onclick={() => (menuOpen = true)}
     >
-      <Icon name="menu" size={22} />
+      <Images name="menu" size={22} />
     </button>
 
     <a class="header__logo" href="/">
@@ -119,7 +119,7 @@
     </a>
 
     <a class="header__catalog" href="/catalog">
-      <Icon name="menu" size={16} />
+      <Images name="menu" size={16} />
       Каталог
     </a>
 
@@ -132,23 +132,23 @@
         aria-label="Поиск по каталогу"
       />
       <button class="header__search-button" type="submit" aria-label="Найти">
-        <Icon name="search" size={18} />
+        <Images name="search" size={18} />
       </button>
     </form>
 
     <div class="header__actions">
       <a class="header__action" href="/compare" aria-label="Сравнение">
-        <Icon name="compare" size={20} />
+        <Images name="compare" size={20} />
       </a>
       <a class="header__action" href="/favorites" aria-label="Избранное">
-        <Icon name="heart" size={20} />
+        <Images name="heart" size={20} />
       </a>
       <a class="header__action header__action--cart" href="/cart" aria-label="Корзина">
-        <Icon name="cart" size={20} />
+        <Images name="cart" size={20} />
         {#if $cartCount > 0}<span class="header__cart-count">{$cartCount}</span>{/if}
       </a>
       <a class="header__action header__action--profile" href="/catalog?profile=1" aria-label="Профиль">
-        <Icon name="user" size={20} />
+        <Images name="user" size={20} />
       </a>
     </div>
   </div>
@@ -168,7 +168,7 @@
       <div class="mobile-menu__head">
         <a class="mobile-menu__logo" href="/" onclick={closeMenu}>СПОРТ <span>СЕРВИС</span></a>
         <button class="mobile-menu__close" type="button" aria-label="Закрыть меню" onclick={closeMenu}>
-          <Icon name="close" size={22} />
+          <Images name="close" size={22} />
         </button>
       </div>
 
@@ -180,7 +180,7 @@
 
       {#if phone}
         <a class="mobile-menu__phone" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>
-          <Icon name="phone" size={16} />
+          <Images name="phone" size={16} />
           {phone}
         </a>
       {/if}

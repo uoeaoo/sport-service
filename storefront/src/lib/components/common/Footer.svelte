@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Icon from '../base/Icon.svelte';
-  import { catalogService } from '../../services/catalog.service';
+    import { catalogService } from '../../services/catalog.service';
   import type { CategoryNode, SiteSettings } from '../../api/types';
 
   interface Props {

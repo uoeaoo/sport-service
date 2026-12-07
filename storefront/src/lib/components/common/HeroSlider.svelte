@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from '../base/Icon.svelte';
+  import Images from '../images/Images.svelte';
   import type { BannerSlide } from '../../api/types';
 
   interface Props {
@@ -98,7 +98,7 @@
     {#if slides.length > 1}
       <div class="hero__controls">
         <button class="hero__arrow" type="button" aria-label="Предыдущий слайд" onclick={() => go(index - 1)}>
-          <Icon name="arrow-left" size={20} />
+          <Images name="arrow-left" size={20} />
         </button>
         <div class="hero__dots">
           {#each slides as slide, dotIndex (slide.id)}
@@ -113,7 +113,7 @@
           {/each}
         </div>
         <button class="hero__arrow" type="button" aria-label="Следующий слайд" onclick={() => go(index + 1)}>
-          <Icon name="arrow-right" size={20} />
+          <Images name="arrow-right" size={20} />
         </button>
       </div>
     {/if}
@@ -129,7 +129,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-height: clamp(260px, 32vw, 480px);
+    min-height: clamp(240px, 29.2vw, 421px);
     overflow: hidden;
     background: #12151c;
   }
@@ -164,27 +164,27 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: $space-md;
-    padding-block: clamp(32px, 5vw, 64px);
-    padding-inline: clamp(0px, 4vw, 56px);
+    gap: 10px;
+    padding-block: clamp(20px, 2.2vw, 34px) 24px;
+    padding-inline: clamp(0px, 1.4vw, 20px);
   }
 
   .hero__badge {
     display: inline-flex;
     align-items: center;
-    height: 26px;
+    height: 27px;
     padding: 0 12px;
     border: 1px solid transparent;
     border-radius: $radius-sm;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: none;
   }
 
   .hero__title {
     max-width: 620px;
-    font-size: clamp(26px, 3.2vw, 46px);
+    font-size: clamp(24px, 2.43vw, 35px);
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: 0.01em;
@@ -207,8 +207,8 @@
   .hero__button {
     display: inline-flex;
     align-items: center;
-    height: 46px;
-    padding: 0 24px;
+    height: 37px;
+    padding: 0 18px;
     border: 1px solid transparent;
     border-radius: $radius-sm;
     font-weight: 500;

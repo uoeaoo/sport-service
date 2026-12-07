@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from '../base/Icon.svelte';
+  import Images from '../images/Images.svelte';
   import Badge from '../base/Badge.svelte';
   import { cartActions } from '../../stores/cart.store';
   import type { Product } from '../../api/types';
@@ -37,7 +37,7 @@
       {#if image}
         <img class="card__image" src={image} alt={product.name} loading="lazy" />
       {:else}
-        <span class="card__image-placeholder"><Icon name="box" size={48} /></span>
+        <span class="card__image-placeholder"><Images name="box" size={48} /></span>
       {/if}
     </a>
   </div>
@@ -62,10 +62,10 @@
         aria-label="Добавить в корзину"
         onclick={addToCart}
       >
-        <Icon name="cart" size={18} />
+        <Images name="cart" size={18} />
       </button>
       <button class="card__icon-button" type="button" aria-label="В избранное">
-        <Icon name="heart" size={18} />
+        <Images name="heart" size={18} />
       </button>
     </div>
 

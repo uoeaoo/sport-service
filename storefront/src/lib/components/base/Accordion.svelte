@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from './Icon.svelte';
+  import Images from '../images/Images.svelte';
 
   interface AccordionItem {
     id: string;
@@ -30,7 +30,7 @@
       >
         <span>{item.question}</span>
         <span class="accordion__icon">
-          <Icon name={openId === item.id ? 'minus' : 'plus'} size={18} />
+          <Images name={openId === item.id ? 'minus' : 'plus'} size={18} />
         </span>
       </button>
       <div class="accordion__answer">

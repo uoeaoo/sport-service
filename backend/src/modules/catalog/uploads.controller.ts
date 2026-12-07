@@ -13,6 +13,10 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import sharp from 'sharp';
+import { unlink, stat } from 'fs/promises';
+import { resolve } from 'path';
+import { randomUUID } from 'crypto';
 import { AppConfigService } from '../../config/app-config.service';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { ROLES } from '../../common/types/auth.types';
@@ -44,5 +48,69 @@ export class UploadsController {
       size: file.size,
       mimetype: file.mimetype,
     };
+  }
+
+  @Post('banner')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiOperation({
+    summary:
+      'Загрузка изображения баннера: минимум 1440×450, конвертация в WebP (до 5 МБ)',
+  })
+  async uploadBanner(@UploadedFile() file?: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('Файл не передан. Ожидается поле «file»');
+    }
+
+    const directory = resolve(process.cwd(), this.config.uploadsDir);
+    const inputPath = resolve(directory, file.filename);
+
+    try {
+      const metadata = await sharp(inputPath).metadata();
+      if (!metadata.width || !metadata.height) {
+        throw new BadRequestException('Не удалось прочитать изображение');
+      }
+      if (metadata.width < 1440 || metadata.height < 450) {
+        throw new BadRequestException(
+          `Слишком маленькое изображение: ${metadata.width}×${metadata.height}. ` +
+            'Для баннера нужно минимум 1440×450, рекомендуется 2560×780',
+        );
+      }
+
+      const filename = `${Date.now()}-${randomUUID()}.webp`;
+      const outputPath = resolve(directory, filename);
+      await sharp(inputPath)
+        .rotate()
+        .resize({
+          width: 2560,
+          height: 1440,
+          fit: 'inside',
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 82 })
+        .toFile(outputPath);
+
+      const output = await sharp(outputPath).metadata();
+      const info = await stat(outputPath);
+      await unlink(inputPath).catch(() => undefined);
+
+      return {
+        url: `${this.config.uploadsPublicPrefix}/${filename}`,
+        filename,
+        width: output.width,
+        height: output.height,
+        size: info.size,
+      };
+    } catch (error) {
+      await unlink(inputPath).catch(() => undefined);
+      if (error instanceof BadRequestException) throw error;
+      throw new BadRequestException('Не удалось обработать изображение');
+    }
   }
 }

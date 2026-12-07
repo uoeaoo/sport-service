@@ -256,3 +256,60 @@ export interface LoyaltyCard {
   isActive: boolean
   sortOrder: number
 }
+
+export type BannerButtonStyle = 'primary' | 'secondary' | 'outline'
+
+export interface BannerButton {
+  label: string
+  href: string
+  style: BannerButtonStyle
+}
+
+export interface BannerSlide {
+  id: string
+  title: string
+  subtitle: string
+  imageUrl: string
+  imageAlt: string
+  textColor: string
+  badgeText: string
+  badgeTextColor: string
+  badgeBackgroundColor: string
+  badgeBorderColor: string
+  buttons: BannerButton[]
+  isActive: boolean
+  sortOrder: number
+}
+
+export interface FaqItem {
+  id: string
+  question: string
+  answer: string
+  isActive: boolean
+  sortOrder: number
+}
+
+export type SocialIcon = 'vk' | 'telegram' | 'whatsapp' | 'max' | 'youtube' | 'avito'
+
+export interface ContactItem {
+  label: string
+  value: string
+}
+
+export interface AddressItem {
+  label: string
+  lines: string[]
+}
+
+export interface SocialItem {
+  icon: SocialIcon
+  url: string
+}
+
+export interface SiteSettings {
+  phones: ContactItem[]
+  emails: ContactItem[]
+  addresses: AddressItem[]
+  schedule: ContactItem[]
+  socials: SocialItem[]
+}

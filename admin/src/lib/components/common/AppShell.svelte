@@ -39,6 +39,8 @@
         { path: '/articles', label: 'Статьи', icon: 'file' },
         { path: '/legal', label: 'Юр. информация', icon: 'shield' },
         { path: '/promotions', label: 'Акции', icon: 'megaphone' },
+        { path: '/banners', label: 'Баннеры', icon: 'image' },
+        { path: '/faq', label: 'FAQ', icon: 'help' },
       ],
     },
     {
@@ -56,6 +58,7 @@
         { path: '/delivery-methods', label: 'Доставка', icon: 'truck' },
         { path: '/payment-methods', label: 'Оплата', icon: 'card' },
         { path: '/loyalty-cards', label: 'Карты лояльности', icon: 'award' },
+        { path: '/site-settings', label: 'Контакты и соцсети', icon: 'settings' },
       ],
     },
   ];

@@ -1,0 +1,72 @@
+<script lang="ts">
+  import { onMount, type Component } from 'svelte';
+  import Header from './lib/components/common/Header.svelte';
+  import Footer from './lib/components/common/Footer.svelte';
+  import HomePage from './routes/HomePage.svelte';
+  import StubPage from './routes/StubPage.svelte';
+  import { initRouter, route } from './lib/router/router';
+  import { siteService } from './lib/services/site.service';
+  import type { SiteSettings } from './lib/api/types';
+
+  let settings = $state<SiteSettings | null>(null);
+
+  onMount(() => {
+    const dispose = initRouter();
+    document.title = 'Спорт Сервис';
+
+    siteService
+      .settings()
+      .then((value) => (settings = value))
+      .catch(() => (settings = null));
+
+    return dispose;
+  });
+
+  interface Resolved {
+    component: Component<any>;
+    props: Record<string, unknown>;
+  }
+
+  function resolve(path: string): Resolved {
+    if (path === '/') return { component: HomePage, props: {} };
+    if (path === '/catalog') {
+      return {
+        component: StubPage,
+        props: { title: 'Каталог', description: 'Каталог с фильтрами появится на следующем этапе.' },
+      };
+    }
+    if (path.startsWith('/product/')) {
+      const slug = decodeURIComponent(path.replace('/product/', ''));
+      return {
+        component: StubPage,
+        props: { title: 'Товар', description: `Карточка товара «${slug}» появится позже.` },
+      };
+    }
+    if (path === '/cart') return { component: StubPage, props: { title: 'Корзина' } };
+    if (path === '/favorites') return { component: StubPage, props: { title: 'Избранное' } };
+    if (path === '/compare') return { component: StubPage, props: { title: 'Сравнение' } };
+
+    return {
+      component: StubPage,
+      props: { title: 'Страница не найдена', description: 'Такой страницы нет или она ещё в разработке.' },
+    };
+  }
+
+  const resolved = $derived(resolve($route));
+  const Page = $derived(resolved.component);
+
+  // Заголовок вкладки для заглушек; главная выставляет свой в HomePage.
+  $effect(() => {
+    const path = $route;
+    if (path !== '/') {
+      const title = String(resolved.props.title ?? 'Спорт Сервис');
+      document.title = `${title} — Спорт Сервис`;
+    }
+  });
+</script>
+
+<Header {settings} />
+
+<Page {...resolved.props} />
+
+<Footer {settings} />

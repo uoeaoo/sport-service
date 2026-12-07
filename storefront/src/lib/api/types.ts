@@ -1,0 +1,80 @@
+export interface CategoryNode {
+  id: string;
+  name: string;
+  slug: string;
+  subcategories: Array<{ id: string; name: string; slug: string }>;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  shortDescription: string | null;
+  price: number;
+  priceMinor: number;
+  finalPrice: number;
+  finalPriceMinor: number;
+  discountPercent: number | null;
+  loyaltyDiscountPercent: number | null;
+  stock: number;
+  status: 'ACTIVE' | 'HIDDEN';
+  images: string[];
+  categoryId: string | null;
+  subcategoryId: string | null;
+  category: { id: string; name: string; slug: string } | null;
+  subcategory: { id: string; name: string; slug: string } | null;
+}
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pages: number;
+  limit: number;
+}
+
+export interface BannerButton {
+  label: string;
+  href: string;
+  style: 'primary' | 'secondary' | 'outline';
+}
+
+export interface BannerSlide {
+  id: string;
+  title: string;
+  subtitle: string;
+  imageUrl: string;
+  imageAlt: string;
+  textColor: string;
+  badgeText: string;
+  badgeTextColor: string;
+  badgeBackgroundColor: string;
+  badgeBorderColor: string;
+  buttons: BannerButton[];
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export type SocialIcon = 'vk' | 'telegram' | 'whatsapp' | 'max' | 'youtube' | 'avito';
+
+export interface ContactItem {
+  label: string;
+  value: string;
+}
+
+export interface SiteSettings {
+  phones: ContactItem[];
+  emails: ContactItem[];
+  addresses: Array<{ label: string; lines: string[] }>;
+  schedule: ContactItem[];
+  socials: Array<{ icon: SocialIcon; url: string }>;
+}

@@ -30,6 +30,7 @@ admin/e2e/.auth/
 
 # Пользовательские загрузки
 .tmp-uploads/
+backend/.tmp-e2e-uploads/
 backend/uploads/
 uploads/
 

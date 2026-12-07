@@ -1,23 +1,74 @@
-# Storefront (фронтенд магазина)
+# Storefront — витрина магазина
 
-Пока это **папка-заглушка**. Клиентское приложение магазина будет создано на следующем этапе.
+Svelte 5 + TypeScript + SCSS + Zustand + `svelte-portal` + сервисы. Тот же подход,
+что и в админке: base-компоненты, страницы-роуты, сервисы поверх публичного API.
 
-## Планируемый стек
+## Запуск
 
-- Svelte 5 + TypeScript (Vite), тот же стек, что и у админки;
-- SCSS, компонентный подход;
-- сервисы для работы с backend API (`/api/v1/*`);
-- общие с backend контракты (типы запросов/ответов).
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5174
+```
 
-## Что уже готово на стороне backend
+Dev-сервер проксирует `/api` и `/uploads` на backend (`http://localhost:3000`).
+Прод-сборка: `npm run build` (артефакты в `dist/`).
 
-Backend (`../backend`) уже отдаёт публичные эндпоинты каталога, которые будет
-использовать витрина: список категорий, список товаров, карточка товара.
-Авторизация покупателя и корзина/заказы появятся после уточнения ТЗ
-(см. Google Doc с задачами по бэкенду).
+## Структура
 
-## Когда начинать
+```
+src/
+├── assets/
+│   ├── fonts/jost/          Jost 400–700 (woff2, латиница + кириллица) + OFL.txt
+│   └── marquee-placeholder.jpg
+├── lib/
+│   ├── api/                 клиент fetch + типы ответов backend
+│   ├── services/            catalog.service, site.service
+│   ├── stores/              Zustand: корзина (cart.store.ts)
+│   ├── router/              history-роутер (pushState/popstate)
+│   ├── styles/              токены, миксины, глобальные стили
+│   └── components/
+│       ├── base/            Button, Icon, Skeleton, Badge, Accordion
+│       └── common/          Header, Footer, HeroSlider, ProductsSection,
+│                            ProductCard, MarqueeSection, GuaranteesSection, FaqSection
+└── routes/
+    ├── HomePage.svelte      главная
+    └── StubPage.svelte      заглушки будущих страниц
+```
 
-1. Определиться с дизайн-системой и структурой каталога.
-2. Создать проект: `npm create vite@latest storefront -- --template svelte-ts`.
-3. Подключить SCSS и общий API-клиент (можно скопировать `admin/src/lib/api`).
+## Роутинг
+
+History API, чистые URL:
+
+| URL | Состояние |
+| --- | --- |
+| `/` | главная |
+| `/catalog` | заглушка |
+| `/product/:slug` | заглушка |
+| `/cart`, `/favorites`, `/compare` | заглушки |
+| остальное | 404 |
+
+На nginx нужен fallback на `index.html` (см. `nginx.example.conf`).
+
+## Данные
+
+- `GET /api/v1/site/banners` — слайды главного баннера;
+- `GET /api/v1/site/faq` — вопросы и ответы;
+- `GET /api/v1/site/settings` — телефоны, почта, адреса, график, соцсети;
+- `GET /api/v1/catalog/categories` — дерево категорий;
+- `GET /api/v1/catalog/products` — активные товары.
+
+Всё содержимое главной (баннеры, FAQ, контакты) редактируется в админке:
+разделы «Баннеры», «FAQ», «Контакты и соцсети».
+
+## Дизайн
+
+- шрифт **Jost** (SIL Open Font License 1.1, файлы лежат в проекте вместе с лицензией);
+- палитра: `#2F6DB9` (основной), `#282739` (текст), `#5D6C7B` (вторичный),
+  `#F4F7FB` / `#F0F1F5` (фоны), акценты `#FFD12E`, `#75D14A`, `#EE685F`;
+- адаптив: 2560 / 1980 / 1440 / 1366 / 1280 / 1024 / 900 / 800 / 768 / 600 / 300,
+  плавные размеры через `clamp()`, без скачков.
+
+## Что дальше
+
+Каталог с фильтрами, карточка товара, корзина и оформление заказа, личный кабинет —
+по бэклогу. Сейчас готовы главная, шапка, подвал, роутер и base-компоненты.

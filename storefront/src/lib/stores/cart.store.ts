@@ -1,0 +1,48 @@
+import { createStore } from 'zustand/vanilla';
+import { derived, readable } from 'svelte/store';
+
+export interface CartItem {
+  id: string;
+  slug: string;
+  name: string;
+  price: number;
+  image: string;
+  quantity: number;
+}
+
+interface CartState {
+  items: CartItem[];
+  add: (item: Omit<CartItem, 'quantity'>) => void;
+  remove: (id: string) => void;
+  clear: () => void;
+}
+
+const store = createStore<CartState>((set) => ({
+  items: [],
+  add: (item) =>
+    set((state) => {
+      const existing = state.items.find((entry) => entry.id === item.id);
+      if (existing) {
+        return {
+          items: state.items.map((entry) =>
+            entry.id === item.id ? { ...entry, quantity: entry.quantity + 1 } : entry,
+          ),
+        };
+      }
+      return { items: [...state.items, { ...item, quantity: 1 }] };
+    }),
+  remove: (id) => set((state) => ({ items: state.items.filter((entry) => entry.id !== id) })),
+  clear: () => set({ items: [] }),
+}));
+
+export const cart = readable(store.getState(), (set) => store.subscribe(set));
+
+export const cartCount = derived(cart, ($cart) =>
+  $cart.items.reduce((total, item) => total + item.quantity, 0),
+);
+
+export const cartActions = {
+  add: (item: Omit<CartItem, 'quantity'>): void => store.getState().add(item),
+  remove: (id: string): void => store.getState().remove(id),
+  clear: (): void => store.getState().clear(),
+};

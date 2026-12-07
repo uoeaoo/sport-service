@@ -1,0 +1,209 @@
+<script lang="ts">
+  import Icon from '../base/Icon.svelte';
+  import Badge from '../base/Badge.svelte';
+  import { cartActions } from '../../stores/cart.store';
+  import type { Product } from '../../api/types';
+
+  interface Props {
+    product: Product;
+  }
+
+  let { product }: Props = $props();
+
+  const image = $derived(product.images?.[0] ?? '');
+  const hasDiscount = $derived((product.discountPercent ?? 0) > 0);
+  const available = $derived(product.stock > 0);
+
+  function addToCart(): void {
+    cartActions.add({
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      price: product.finalPrice,
+      image,
+    });
+  }
+</script>
+
+<article class="card">
+  <div class="card__media">
+    {#if hasDiscount}
+      <Badge tone="salmon">−{product.discountPercent}%</Badge>
+    {:else if available}
+      <Badge tone="green">Новинка</Badge>
+    {/if}
+
+    <a class="card__image-link" href={`/product/${product.slug}`}>
+      {#if image}
+        <img class="card__image" src={image} alt={product.name} loading="lazy" />
+      {:else}
+        <span class="card__image-placeholder"><Icon name="box" size={48} /></span>
+      {/if}
+    </a>
+  </div>
+
+  <div class="card__body">
+    <a class="card__name" href={`/product/${product.slug}`}>{product.name}</a>
+    {#if product.shortDescription}
+      <p class="card__description">{product.shortDescription}</p>
+    {/if}
+
+    <div class="card__prices">
+      {#if hasDiscount}
+        <span class="card__old-price">{product.price.toLocaleString('ru-RU')} ₽</span>
+      {/if}
+      <span class="card__price">{product.finalPrice.toLocaleString('ru-RU')} ₽</span>
+    </div>
+
+    <div class="card__actions">
+      <button
+        class="card__icon-button"
+        type="button"
+        aria-label="Добавить в корзину"
+        onclick={addToCart}
+      >
+        <Icon name="cart" size={18} />
+      </button>
+      <button class="card__icon-button" type="button" aria-label="В избранное">
+        <Icon name="heart" size={18} />
+      </button>
+    </div>
+
+    {#if available}
+      <button class="card__cta" type="button" onclick={addToCart}>В корзину</button>
+    {:else}
+      <button class="card__cta card__cta--preorder" type="button">Оформить предзаказ</button>
+    {/if}
+  </div>
+</article>
+
+<style lang="scss">
+  .card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    background: $color-white;
+    overflow: hidden;
+    @include hover-lift;
+  }
+
+  .card__media {
+    position: relative;
+    aspect-ratio: 1 / 1.05;
+    background: $color-bg-soft;
+
+    :global(.badge) {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 2;
+    }
+  }
+
+  .card__image-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .card__image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+
+  .card__image-placeholder {
+    @include flex-center;
+    width: 100%;
+    height: 100%;
+    color: $color-muted;
+  }
+
+  .card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: $space-md;
+  }
+
+  .card__name {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+
+    &:hover {
+      color: $color-primary;
+    }
+  }
+
+  .card__description {
+    color: $color-muted;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .card__prices {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .card__old-price {
+    color: $color-muted;
+    font-size: 12px;
+    text-decoration: line-through;
+  }
+
+  .card__price {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .card__actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .card__icon-button {
+    @include button-reset;
+    @include flex-center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid $color-border;
+    border-radius: $radius-sm;
+    color: $color-muted;
+    @include transition(background-color, color, border-color);
+
+    &:hover {
+      border-color: $color-primary;
+      color: $color-primary;
+    }
+  }
+
+  .card__cta {
+    @include button-reset;
+    height: 40px;
+    border-radius: $radius-sm;
+    background: $color-primary;
+    color: $color-white;
+    font-size: 13px;
+    font-weight: 500;
+    @include transition(background-color);
+
+    &:hover {
+      background: $color-primary-dark;
+    }
+
+  }
+
+  .card__cta--preorder {
+    background: $color-salmon;
+
+    &:hover {
+      background: #e15a51;
+    }
+  }
+</style>

@@ -210,6 +210,13 @@
         <div class="name">
           <span class="name__title">{row.name}</span>
           <span class="name__slug">{row.slug}</span>
+          {#if row.isNew || row.isHit || row.isSale}
+            <span class="name__marks">
+              {#if row.isNew}<Badge tone="success" size="sm">Новинка</Badge>{/if}
+              {#if row.isHit}<Badge tone="warning" size="sm">Хит</Badge>{/if}
+              {#if row.isSale}<Badge tone="danger" size="sm">Распродажа</Badge>{/if}
+            </span>
+          {/if}
         </div>
       {:else if column.key === 'category'}
         <div class="category">
@@ -314,6 +321,12 @@
   .name__title {
     font-weight: 600;
     @include truncate;
+  }
+
+  .name__marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
   }
 
   .name__slug {

@@ -77,6 +77,9 @@ export interface Product {
   loyaltyDiscountPercent: number | null
   stock: number
   status: ProductStatus
+  isNew: boolean
+  isHit: boolean
+  isSale: boolean
   images: string[]
   categoryId: string | null
   subcategoryId: string | null

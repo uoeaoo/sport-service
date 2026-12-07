@@ -44,6 +44,9 @@ export interface ProductResponse {
   loyaltyDiscountPercent: number | null;
   stock: number;
   status: string;
+  isNew: boolean;
+  isHit: boolean;
+  isSale: boolean;
   images: string[];
   categoryId: string | null;
   subcategoryId: string | null;
@@ -77,6 +80,9 @@ export function toProductResponse(doc: ProductDocument): ProductResponse {
     loyaltyDiscountPercent: doc.loyaltyDiscountPercent ?? null,
     stock: doc.stock,
     status: doc.status,
+    isNew: doc.isNew ?? false,
+    isHit: doc.isHit ?? false,
+    isSale: doc.isSale ?? false,
     images: doc.images ?? [],
     categoryId,
     subcategoryId,

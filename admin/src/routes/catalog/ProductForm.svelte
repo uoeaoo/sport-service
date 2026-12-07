@@ -3,6 +3,7 @@
   import Input from '../../lib/components/base/Input.svelte';
   import Select from '../../lib/components/base/Select.svelte';
   import Textarea from '../../lib/components/base/Textarea.svelte';
+  import Switch from '../../lib/components/base/Switch.svelte';
   import Button from '../../lib/components/base/Button.svelte';
   import Image from '../../lib/components/base/Image.svelte';
   import Icon from '../../lib/components/base/Icon.svelte';
@@ -29,6 +30,9 @@
     product?.loyaltyDiscountPercent != null ? String(product.loyaltyDiscountPercent) : '',
   );
   let status = $state<ProductStatus>(product?.status ?? 'ACTIVE');
+  let isNew = $state(product?.isNew ?? false);
+  let isHit = $state(product?.isHit ?? false);
+  let isSale = $state(product?.isSale ?? false);
   let shortDescription = $state(product?.shortDescription ?? '');
   let description = $state(product?.description ?? '');
   let images = $state<string[]>(product?.images ?? []);
@@ -125,6 +129,9 @@
         categoryId,
         subcategoryId,
         status,
+        isNew,
+        isHit,
+        isSale,
         images,
         shortDescription: shortDescription.trim() || undefined,
         description: description.trim() || undefined,
@@ -185,11 +192,23 @@
       />
     </div>
 
+    <div class="marks">
+      <span class="marks__label">Метки на витрине</span>
+      <div class="marks__items">
+        <Switch bind:checked={isNew} label="Новинка" />
+        <Switch bind:checked={isHit} label="Хит" />
+        <Switch bind:checked={isSale} label="Распродажа" />
+      </div>
+    </div>
+
     <Input label="Краткое описание" bind:value={shortDescription} placeholder="Необязательно" />
     <Textarea label="Описание" bind:value={description} rows={4} placeholder="Необязательно" />
 
     <div class="images">
       <span class="images__label">Изображения</span>
+      <p class="images__hint">
+        Рекомендуем квадратные фото 1:1 на белом фоне с отступами 8–10% — карточка обрезает края.
+      </p>
 
       {#if images.length > 0}
         <div class="images__list">
@@ -257,6 +276,31 @@
     gap: $space-sm;
     padding-top: $space-sm;
     border-top: 1px solid $color-border;
+  }
+
+  .marks {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    padding: $space-md;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+  }
+
+  .marks__label {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .marks__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-lg;
+  }
+
+  .images__hint {
+    color: $color-text-muted;
+    font-size: 12px;
   }
 
   .images__label {

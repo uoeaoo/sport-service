@@ -155,6 +155,9 @@ export class ProductsService {
       category: pair.category._id,
       subcategory: pair.subcategory._id,
       status: dto.status ?? PRODUCT_STATUSES.ACTIVE,
+      isNew: dto.isNew ?? false,
+      isHit: dto.isHit ?? false,
+      isSale: dto.isSale ?? false,
       images: dto.images ?? [],
     });
 
@@ -196,6 +199,9 @@ export class ProductsService {
     }
     if (dto.stock !== undefined) update.stock = dto.stock;
     if (dto.status !== undefined) update.status = dto.status;
+    if (dto.isNew !== undefined) update.isNew = dto.isNew;
+    if (dto.isHit !== undefined) update.isHit = dto.isHit;
+    if (dto.isSale !== undefined) update.isSale = dto.isSale;
     if (dto.images !== undefined) update.images = dto.images;
 
     if (dto.categoryId !== undefined || dto.subcategoryId !== undefined) {

@@ -59,6 +59,16 @@ export class Product {
   })
   status!: ProductStatus;
 
+  /** Маркетинговые метки: новинка, хит, распродажа. */
+  @Prop({ type: Boolean, default: false })
+  isNew!: boolean;
+
+  @Prop({ type: Boolean, default: false })
+  isHit!: boolean;
+
+  @Prop({ type: Boolean, default: false })
+  isSale!: boolean;
+
   /** Ссылки на изображения: внешние URL или файлы из /uploads. */
   @Prop({ type: [String], default: [] })
   images!: string[];

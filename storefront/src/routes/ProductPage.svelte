@@ -19,7 +19,7 @@
   let error = $state<string | null>(null);
   let selected = $state<Record<string, string>>({});
   let activeImage = $state(0);
-  let groupIndex = $state(0);
+  let valueStart = $state<Record<string, number>>({});
   let shared = $state(false);
 
   const category = $derived(categories.find((item) => item.id === product?.categoryId) ?? null);
@@ -31,9 +31,29 @@
       values: variant.values,
     })),
   );
-  const visibleGroups = $derived(
-    variantGroups.length > 2 ? [variantGroups[Math.min(groupIndex, variantGroups.length - 1)]] : variantGroups,
-  );
+  function visibleValues(group: { key: string; values: string[] }): string[] {
+    const start = valueStart[group.key] ?? 0;
+    return group.values.slice(start, start + 2);
+  }
+
+  function canShift(group: { key: string; values: string[] }, direction: -1 | 1): boolean {
+    const start = valueStart[group.key] ?? 0;
+    const max = Math.max(group.values.length - 2, 0);
+    return direction < 0 ? start > 0 : start < max;
+  }
+
+  function shiftValues(group: { key: string; values: string[] }, direction: -1 | 1): void {
+    const start = valueStart[group.key] ?? 0;
+    const max = Math.max(group.values.length - 2, 0);
+    const next = Math.min(Math.max(start + direction, 0), max);
+    if (next === start) return;
+
+    valueStart = { ...valueStart, [group.key]: next };
+    const visible = group.values.slice(next, next + 2);
+    if (!visible.includes(selected[group.key])) {
+      selected = { ...selected, [group.key]: visible[0] };
+    }
+  }
   const price = $derived.by(() => {
     if (!product) return 0;
     if (priceAttribute) {
@@ -60,7 +80,7 @@
       selected = Object.fromEntries(
         productData.variantAttributes.map((variant) => [variant.key, variant.values[0] ?? '']),
       );
-      groupIndex = 0;
+      valueStart = {};
 
       document.title = `${productData.name} — Спорт Сервис`;
 
@@ -196,45 +216,43 @@
           </div>
 
           {#if variantGroups.length > 0}
-            <div class="options">
-              {#if variantGroups.length > 2}
-                <div class="options__nav">
-                  <button
-                    class="options__arrow"
-                    type="button"
-                    aria-label="Предыдущий параметр"
-                    disabled={groupIndex === 0}
-                    onclick={() => (groupIndex -= 1)}
-                  >
-                    <Images name="arrow-left" size={14} />
-                  </button>
-                  <span>{groupIndex + 1} / {variantGroups.length}</span>
-                  <button
-                    class="options__arrow"
-                    type="button"
-                    aria-label="Следующий параметр"
-                    disabled={groupIndex >= variantGroups.length - 1}
-                    onclick={() => (groupIndex += 1)}
-                  >
-                    <Images name="arrow-right" size={14} />
-                  </button>
-                </div>
-              {/if}
-
-              {#each visibleGroups as group (group.key)}
+            <div class="options" class:options--scroll={variantGroups.length > 2}>
+              {#each variantGroups as group (group.key)}
                 <div class="option">
                   <span class="option__label">{group.label}:</span>
-                  <div class="option__values">
-                    {#each group.values as value (value)}
-                      <button
-                        class="option__value"
-                        class:is-active={selected[group.key] === value}
-                        type="button"
-                        onclick={() => (selected = { ...selected, [group.key]: value })}
-                      >
-                        {value}
-                      </button>
-                    {/each}
+                  <div class="option__row">
+                    <button
+                      class="option__arrow"
+                      type="button"
+                      aria-label="Предыдущие варианты"
+                      disabled={!canShift(group, -1)}
+                      onclick={() => shiftValues(group, -1)}
+                    >
+                      <Images name="arrow-left" size={14} />
+                    </button>
+
+                    <div class="option__values">
+                      {#each visibleValues(group) as value (value)}
+                        <button
+                          class="option__value"
+                          class:is-active={selected[group.key] === value}
+                          type="button"
+                          onclick={() => (selected = { ...selected, [group.key]: value })}
+                        >
+                          {value}
+                        </button>
+                      {/each}
+                    </div>
+
+                    <button
+                      class="option__arrow"
+                      type="button"
+                      aria-label="Следующие варианты"
+                      disabled={!canShift(group, 1)}
+                      onclick={() => shiftValues(group, 1)}
+                    >
+                      <Images name="arrow-right" size={14} />
+                    </button>
                   </div>
                 </div>
               {/each}
@@ -318,13 +336,14 @@
   .installment { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid $color-border; border-radius: $radius-sm; background: $color-bg-soft; font-size: 12px; }
   .installment__label { color: $color-muted; }
   .options { display: flex; flex-direction: column; gap: $space-md; padding-top: $space-sm; }
-  .options__nav { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: $color-muted; font-size: 12px; }
-  .options__arrow { @include button-reset; @include flex-center; width: 28px; height: 28px; border: 1px solid $color-border; border-radius: 50%; }
-  .options__arrow:hover:not(:disabled) { border-color: $color-primary; color: $color-primary; }
-  .options__arrow:disabled { opacity: 0.35; cursor: default; }
+  .options--scroll { max-height: 330px; overflow-y: auto; padding-right: 6px; }
   .option { display: flex; flex-direction: column; gap: 8px; }
   .option__label { font-size: 16px; font-weight: 400; }
-  .option__values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .option__row { display: flex; align-items: center; gap: 8px; }
+  .option__arrow { @include button-reset; @include flex-center; width: 32px; height: 32px; flex-shrink: 0; border: 1px solid $color-primary; border-radius: 50%; color: $color-primary; }
+  .option__arrow:hover:not(:disabled) { background: $color-primary-soft; }
+  .option__arrow:disabled { opacity: 0.3; cursor: default; }
+  .option__values { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .option__value { @include button-reset; min-height: clamp(64px, 7vw, 86px); padding: 10px 16px; border: 1px solid $color-primary; border-radius: 6px; background: $color-white; font-size: clamp(15px, 1.4vw, 18px); text-align: center; }
   .option__value:hover { background: $color-primary-soft; }
   .option__value.is-active { border-width: 2px; box-shadow: inset 0 0 0 1px $color-primary; }

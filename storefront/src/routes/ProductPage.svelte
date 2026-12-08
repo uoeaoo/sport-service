@@ -87,13 +87,12 @@
   ];
 
   const keyFeatures = $derived.by(() => {
-    if (!product || !category) return [];
-    return product.variantAttributes
-      .filter((variant) => category.attributes.find((attribute) => attribute.key === variant.key)?.isMain)
-      .map((variant) => {
-        const definition = category?.attributes.find((attribute) => attribute.key === variant.key);
-        return `${definition?.label ?? variant.key}: ${selected[variant.key] ?? variant.values[0]}`;
-      });
+    if (!product) return [];
+    const mainValues = product.variantAttributes
+      .filter((variant) => category?.attributes.find((attribute) => attribute.key === variant.key)?.isMain)
+      .map((variant) => selected[variant.key] ?? variant.values[0]);
+    const extraValues = product.characteristics.slice(0, 2).map((item) => item.value);
+    return [...new Set([...mainValues, ...extraValues])].filter(Boolean).slice(0, 4);
   });
 
   const specRows = $derived.by(() => {
@@ -378,21 +377,23 @@
               <aside class="about__aside">
                 {#if product.includesWarrantyCard || product.includesManual}
                   <div class="kit">
-                    <span class="features__title">Что в комплекте</span>
+                    <span class="kit__title">Что в комплекте</span>
                     <div class="kit__items">
-                      {#if product.includesWarrantyCard}
-                        <div class="kit__item">
-                          <span class="kit__icon"><Images name="warranty" size={20} /></span>
-                          <span>Гарантийный талон</span>
-                        </div>
-                      {/if}
                       {#if product.includesManual}
                         <div class="kit__item">
-                          <span class="kit__icon"><Images name="manual" size={20} /></span>
-                          <span>Инструкция</span>
-                          {#if product.manualUrl}
-                            <a href={product.manualUrl} target="_blank" rel="noopener noreferrer">скачать</a>
-                          {/if}
+                          <Images name="manual" size={24} />
+                          <div class="kit__text">
+                            <span>Инструкция</span>
+                            {#if product.manualUrl}
+                              <a href={product.manualUrl} target="_blank" rel="noopener noreferrer">Посмотреть</a>
+                            {/if}
+                          </div>
+                        </div>
+                      {/if}
+                      {#if product.includesWarrantyCard}
+                        <div class="kit__item">
+                          <Images name="warranty" size={24} />
+                          <div class="kit__text"><span>Гарантийный талон</span></div>
                         </div>
                       {/if}
                     </div>
@@ -401,7 +402,9 @@
 
                 {#if keyFeatures.length > 0}
                   <div class="features">
-                    <span class="features__title">Ключевые особенности</span>
+                    <span class="features__title">
+                      Ключевые особенности {product.name}
+                    </span>
                     <div class="features__list">
                       {#each keyFeatures as feature (feature)}
                         <span class="features__chip">{feature}</span>
@@ -517,19 +520,20 @@
   .tabs__tab.is-active { color: $color-text; font-weight: 600; }
   .tabs__tab.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: $color-primary; }
   .tabs__body { padding-top: $space-lg; }
-  .about { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: $space-xl; align-items: start; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: $space-xl; align-items: start; }
   .about__aside { display: flex; flex-direction: column; gap: $space-lg; }
-  .kit { display: flex; flex-direction: column; gap: 10px; padding: $space-md; border: 1px solid $color-border; border-radius: $radius-md; background: $color-bg-soft; }
-  .kit__items { display: flex; flex-direction: column; gap: 8px; }
-  .kit__item { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-  .kit__icon { @include flex-center; width: 36px; height: 36px; border-radius: 50%; background: $color-white; color: $color-primary; flex-shrink: 0; }
-  .kit__item a { margin-left: auto; color: $color-primary; text-decoration: underline; font-size: 13px; }
+  .kit { display: flex; flex-direction: column; gap: 14px; }
+  .kit__title { font-size: 16px; font-weight: 600; }
+  .kit__items { display: flex; flex-wrap: wrap; gap: 28px; }
+  .kit__item { display: flex; align-items: flex-start; gap: 8px; color: $color-text; }
+  .kit__text { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+  .kit__text a { color: $color-primary; font-size: 13px; text-decoration: underline; }
   .tabs__text { max-width: 860px; color: $color-muted; font-size: 15px; line-height: 1.65; }
   .features { display: flex; flex-direction: column; gap: 8px; margin-bottom: $space-md; }
   .features__title { font-size: 14px; font-weight: 600; }
   .features__list { display: flex; flex-wrap: wrap; gap: 8px; }
-  .features__chip { padding: 6px 12px; border: 1px solid $color-border; border-radius: $radius-pill; background: $color-bg-soft; font-size: 13px; }
-  .specs { display: flex; flex-direction: column; max-width: 860px; margin: 0; }
+  .features__chip { padding: 10px 14px; border-radius: 4px; background: $color-bg-soft; font-size: 14px; }
+  .specs { display: flex; flex-direction: column; width: 100%; margin: 0; }
   .specs div { display: flex; justify-content: space-between; gap: $space-md; padding: 10px 0; border-bottom: 1px solid $color-border; font-size: 14px; }
   .specs dt { color: $color-muted; }
   .specs dd { margin: 0; font-weight: 500; }

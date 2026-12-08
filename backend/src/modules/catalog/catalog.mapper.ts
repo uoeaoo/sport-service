@@ -50,6 +50,9 @@ export interface ProductResponse {
   sku: string | null;
   views: number;
   purchases: number;
+  includesWarrantyCard: boolean;
+  includesManual: boolean;
+  manualUrl: string | null;
   attributes: { key: string; value: string }[];
   variantAttributes: { key: string; values: string[] }[];
   variantPrices: {
@@ -98,6 +101,9 @@ export function toProductResponse(doc: ProductDocument): ProductResponse {
     sku: doc.sku ?? null,
     views: doc.views ?? 0,
     purchases: doc.purchases ?? 0,
+    includesWarrantyCard: doc.includesWarrantyCard ?? false,
+    includesManual: doc.includesManual ?? false,
+    manualUrl: doc.manualUrl ?? null,
     attributes: (doc.attributes ?? []).map((attribute) => ({
       key: attribute.key,
       value: attribute.value,

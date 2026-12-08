@@ -37,6 +37,9 @@
   let description = $state(product?.description ?? '');
   let images = $state<string[]>(product?.images ?? []);
   let sku = $state(product?.sku ?? '');
+  let includesWarrantyCard = $state(product?.includesWarrantyCard ?? false);
+  let includesManual = $state(product?.includesManual ?? false);
+  let manualUrl = $state(product?.manualUrl ?? '');
   let attributeValues = $state<Record<string, string>>(
     Object.fromEntries((product?.attributes ?? []).map((item) => [item.key, item.value])),
   );
@@ -59,6 +62,8 @@
   let error = $state<string | null>(null);
 
   let fileInput: HTMLInputElement | undefined = $state();
+  let documentInput: HTMLInputElement | undefined = $state();
+  let uploadingDocument = $state(false);
 
   const categoryOptions = $derived(categories.map((category) => ({ value: category.id, label: category.name })));
   const subcategories = $derived(
@@ -99,6 +104,24 @@
 
   function removeImage(index: number): void {
     images = images.filter((_, imageIndex) => imageIndex !== index);
+  }
+
+  async function handleDocument(event: Event): Promise<void> {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    uploadingDocument = true;
+    error = null;
+    try {
+      manualUrl = await catalogService.uploadDocument(file);
+      includesManual = true;
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'Не удалось загрузить документ';
+    } finally {
+      uploadingDocument = false;
+      input.value = '';
+    }
   }
 
   async function handleFile(event: Event): Promise<void> {
@@ -157,6 +180,9 @@
         isHit,
         isSale,
         sku: sku.trim() || undefined,
+        includesWarrantyCard,
+        includesManual,
+        manualUrl: includesManual && manualUrl ? manualUrl : undefined,
         attributes: categoryAttributes
           .filter(
             (attribute) => !variantValues[attribute.key] && attributeValues[attribute.key],
@@ -338,6 +364,45 @@
       </div>
     </div>
 
+    <section class="kit">
+      <span class="kit__title">Что в комплекте</span>
+      <div class="kit__row">
+        <label class="kit__check">
+          <input type="checkbox" bind:checked={includesWarrantyCard} />
+          Гарантийный талон
+        </label>
+        <label class="kit__check">
+          <input type="checkbox" bind:checked={includesManual} />
+          Инструкция
+        </label>
+      </div>
+
+      {#if includesManual}
+        <div class="kit__document">
+          <Input
+            label="Ссылка на инструкцию"
+            bind:value={manualUrl}
+            placeholder="/uploads/manual.pdf"
+          />
+          <Button variant="ghost" loading={uploadingDocument} onclick={() => documentInput?.click()}>
+            Загрузить документ
+          </Button>
+          <input
+            bind:this={documentInput}
+            type="file"
+            accept=".pdf,.doc,.docx"
+            hidden
+            onchange={handleDocument}
+          />
+          {#if manualUrl}
+            <a class="kit__link" href={manualUrl} target="_blank" rel="noopener noreferrer">
+              Открыть файл
+            </a>
+          {/if}
+        </div>
+      {/if}
+    </section>
+
     <section class="characteristics">
       <div class="characteristics__head">
         <span class="characteristics__title">Таблица характеристик</span>
@@ -444,6 +509,56 @@
     gap: $space-sm;
     padding-top: $space-sm;
     border-top: 1px solid $color-border;
+  }
+
+  .kit {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    padding: $space-md;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+  }
+
+  .kit__title {
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .kit__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-lg;
+  }
+
+  .kit__check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+
+    input {
+      width: 16px;
+      height: 16px;
+      accent-color: $color-brand;
+    }
+  }
+
+  .kit__document {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: $space-sm;
+  }
+
+  .kit__link {
+    color: $color-brand;
+    font-size: 13px;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   .attributes,

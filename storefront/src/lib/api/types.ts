@@ -40,6 +40,9 @@ export interface Product {
   sku: string | null;
   views: number;
   purchases: number;
+  includesWarrantyCard: boolean;
+  includesManual: boolean;
+  manualUrl: string | null;
   attributes: { key: string; value: string }[];
   variantAttributes: { key: string; values: string[] }[];
   variantPrices: { key: string; value: string; price: number; priceMinor: number }[];

@@ -23,6 +23,8 @@
   let valueStart = $state<Record<string, number>>({});
   let shared = $state(false);
   let activeTab = $state('about');
+  let isMobile = $state(false);
+  let thumbsEl: HTMLDivElement | undefined = $state();
 
   const category = $derived(categories.find((item) => item.id === product?.categoryId) ?? null);
   const priceAttribute = $derived(category?.attributes.find((attribute) => attribute.affectsPrice) ?? null);
@@ -73,6 +75,9 @@
   );
   const isFavorite = $derived(product ? $favorites.ids.includes(product.id) : false);
   const displayGroups = $derived(variantGroups.slice(0, 2));
+  const thumbImages = $derived(
+    product ? (isMobile ? [...product.images, ...product.images] : product.images) : [],
+  );
 
   const tabs = [
     { id: 'about', label: 'О товаре' },
@@ -140,7 +145,23 @@
     }
   }
 
-  onMount(load);
+  onMount(() => {
+    void load();
+    const media = window.matchMedia('(max-width: 768px)');
+    isMobile = media.matches;
+    const onChange = (event: MediaQueryListEvent): void => {
+      isMobile = event.matches;
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  });
+
+  function onThumbsScroll(): void {
+    if (!isMobile || !thumbsEl) return;
+    const half = thumbsEl.scrollWidth / 2;
+    if (half <= 0) return;
+    if (thumbsEl.scrollLeft >= half - 1) thumbsEl.scrollLeft -= half;
+  }
 
   function addToCart(): void {
     if (!product) return;
@@ -210,9 +231,14 @@
             {/if}
           </div>
           {#if product.images.length > 1}
-            <div class="gallery__thumbs">
-              {#each product.images as image, index (image + index)}
-                <button class="gallery__thumb" class:is-active={index === activeImage} type="button" onclick={() => (activeImage = index)}>
+            <div class="gallery__thumbs" bind:this={thumbsEl} onscroll={onThumbsScroll}>
+              {#each thumbImages as image, index (image + index)}
+                <button
+                  class="gallery__thumb"
+                  class:is-active={index % product.images.length === activeImage}
+                  type="button"
+                  onclick={() => product && (activeImage = index % product.images.length)}
+                >
                   <img src={image} alt="" />
                 </button>
               {/each}
@@ -344,19 +370,43 @@
 
         <div class="tabs__body">
           {#if activeTab === 'about'}
-            {#if keyFeatures.length > 0}
-              <div class="features">
-                <span class="features__title">Ключевые особенности</span>
-                <div class="features__list">
-                  {#each keyFeatures as feature (feature)}
-                    <span class="features__chip">{feature}</span>
-                  {/each}
-                </div>
-              </div>
-            {/if}
-            <p class="tabs__text">
-              {product.description ?? product.shortDescription ?? 'Описание скоро появится.'}
-            </p>
+            <div class="about">
+              <p class="tabs__text">
+                {product.description ?? product.shortDescription ?? 'Описание скоро появится.'}
+              </p>
+
+              <aside class="about__aside">
+                {#if keyFeatures.length > 0}
+                  <div class="features">
+                    <span class="features__title">Ключевые особенности</span>
+                    <div class="features__list">
+                      {#each keyFeatures as feature (feature)}
+                        <span class="features__chip">{feature}</span>
+                      {/each}
+                    </div>
+                  </div>
+                {/if}
+
+                {#if product.includesWarrantyCard || product.includesManual}
+                  <div class="kit">
+                    <span class="features__title">Что в комплекте</span>
+                    <ul class="kit__list">
+                      {#if product.includesWarrantyCard}
+                        <li>Гарантийный талон</li>
+                      {/if}
+                      {#if product.includesManual}
+                        <li>
+                          Инструкция
+                          {#if product.manualUrl}
+                            <a href={product.manualUrl} target="_blank" rel="noopener noreferrer">скачать</a>
+                          {/if}
+                        </li>
+                      {/if}
+                    </ul>
+                  </div>
+                {/if}
+              </aside>
+            </div>
           {:else if activeTab === 'specs'}
             {#if specRows.length > 0}
               <dl class="specs">
@@ -410,7 +460,8 @@
   .gallery__main img { width: 100%; height: 100%; object-fit: contain; background: $color-white; }
   .gallery__badges { position: absolute; top: 16px; left: 16px; z-index: 2; display: flex; gap: 6px; }
   .gallery__empty { color: $color-muted; }
-  .gallery__thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .gallery__thumbs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 74px); gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .gallery__thumbs::-webkit-scrollbar { display: none; }
   .gallery__thumb { @include button-reset; width: 74px; height: 74px; border: 1px solid $color-border; border-radius: $radius-sm; overflow: hidden; }
   .gallery__thumb.is-active { border-color: $color-primary; }
   .gallery__thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -462,6 +513,11 @@
   .tabs__tab.is-active { color: $color-text; font-weight: 600; }
   .tabs__tab.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: $color-primary; }
   .tabs__body { padding-top: $space-lg; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: $space-xl; align-items: start; }
+  .about__aside { display: flex; flex-direction: column; gap: $space-lg; }
+  .kit { display: flex; flex-direction: column; gap: 8px; padding: $space-md; border: 1px solid $color-border; border-radius: $radius-md; background: $color-bg-soft; }
+  .kit__list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 18px; color: $color-muted; font-size: 14px; list-style: disc; }
+  .kit__list a { color: $color-primary; text-decoration: underline; }
   .tabs__text { max-width: 860px; color: $color-muted; font-size: 15px; line-height: 1.65; }
   .features { display: flex; flex-direction: column; gap: 8px; margin-bottom: $space-md; }
   .features__title { font-size: 14px; font-weight: 600; }
@@ -474,5 +530,9 @@
   .section { margin-top: $space-2xl; }
   .section__title { margin-bottom: $space-md; font-size: clamp(22px, 2.4vw, 32px); font-weight: 600; text-transform: uppercase; }
   .error { padding: $space-xl; color: $color-red; text-align: center; }
-  @include below(900px) { .product { grid-template-columns: 1fr; } .details { grid-template-columns: 1fr; } }
+  @include below(900px) { .product { grid-template-columns: 1fr; } .about { grid-template-columns: 1fr; } }
+  @include below(768px) {
+    .gallery__thumbs { grid-template-rows: 88px; scroll-snap-type: x mandatory; }
+    .gallery__thumb { width: 88px; height: 88px; scroll-snap-align: start; }
+  }
 </style>

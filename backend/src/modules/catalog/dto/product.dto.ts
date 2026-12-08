@@ -158,6 +158,23 @@ export class CreateProductDto {
   @IsBoolean()
   isSale?: boolean;
 
+  @ApiPropertyOptional({ description: 'Гарантийный талон в комплекте' })
+  @IsOptional()
+  @IsBoolean()
+  includesWarrantyCard?: boolean;
+
+  @ApiPropertyOptional({ description: 'Инструкция в комплекте' })
+  @IsOptional()
+  @IsBoolean()
+  includesManual?: boolean;
+
+  @ApiPropertyOptional({ description: 'PDF-инструкция: URL или /uploads/...' })
+  @IsOptional()
+  @Matches(IMAGE_PATTERN, {
+    message: 'Документ должен быть URL или путём /uploads/...',
+  })
+  manualUrl?: string;
+
   @ApiPropertyOptional({ example: '2200000000026' })
   @IsOptional()
   @IsString()

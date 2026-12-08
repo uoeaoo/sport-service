@@ -134,6 +134,15 @@ export class Product {
   @Prop({ type: Number, default: 0 })
   purchases!: number;
 
+  @Prop({ type: Boolean, default: false })
+  includesWarrantyCard!: boolean;
+
+  @Prop({ type: Boolean, default: false })
+  includesManual!: boolean;
+
+  @Prop({ type: String, default: null })
+  manualUrl?: string | null;
+
   /** Значения параметров категории: один вариант на параметр. */
   @Prop({ type: [ProductAttributeSchema], default: [] })
   attributes!: ProductAttribute[];

@@ -414,6 +414,9 @@ export class ProductsService {
       isNew: dto.isNew ?? false,
       isHit: dto.isHit ?? false,
       isSale: dto.isSale ?? false,
+      includesWarrantyCard: dto.includesWarrantyCard ?? false,
+      includesManual: dto.includesManual ?? false,
+      manualUrl: dto.manualUrl ?? null,
       sku: dto.sku?.trim() || undefined,
       attributes: dto.attributes ?? [],
       variantAttributes: dto.variantAttributes ?? [],
@@ -468,6 +471,11 @@ export class ProductsService {
     if (dto.isHit !== undefined) update.isHit = dto.isHit;
     if (dto.isSale !== undefined) update.isSale = dto.isSale;
     if (dto.sku !== undefined) update.sku = dto.sku.trim() || undefined;
+    if (dto.includesWarrantyCard !== undefined) {
+      update.includesWarrantyCard = dto.includesWarrantyCard;
+    }
+    if (dto.includesManual !== undefined) update.includesManual = dto.includesManual;
+    if (dto.manualUrl !== undefined) update.manualUrl = dto.manualUrl.trim() || null;
     if (dto.attributes !== undefined) update.attributes = dto.attributes;
     if (dto.variantAttributes !== undefined) {
       update.variantAttributes = dto.variantAttributes.map((attribute) => ({

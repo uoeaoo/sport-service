@@ -43,6 +43,9 @@ export interface ProductPayload {
   variantAttributes?: { key: string; values: string[] }[];
   variantPrices?: { key: string; value: string; price: number }[];
   characteristics?: { key: string; value: string }[];
+  includesWarrantyCard?: boolean;
+  includesManual?: boolean;
+  manualUrl?: string;
 }
 
 export interface ProductsQuery {
@@ -101,6 +104,13 @@ export const catalogService = {
     api.patch<Product>(`/products/${id}`, payload),
 
   deleteProduct: (id: string): Promise<void> => api.delete<void>(`/products/${id}`),
+
+  uploadDocument: async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post<{ url: string }>('/uploads/document', undefined, { formData });
+    return response.url;
+  },
 
   uploadImage: async (file: File): Promise<string> => {
     const formData = new FormData();

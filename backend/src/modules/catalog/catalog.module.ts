@@ -18,8 +18,9 @@ import { Category, CategorySchema } from './schemas/category.schema';
 import { Subcategory, SubcategorySchema } from './schemas/subcategory.schema';
 import { Product, ProductSchema } from './schemas/product.schema';
 
-const ALLOWED_IMAGE_TYPES = /^image\/(png|jpe?g|webp|gif|avif)$/;
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const ALLOWED_FILE_TYPES =
+  /^(image\/(png|jpe?g|webp|gif|avif)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 // Расширение берём из mimetype, а не из имени файла: иначе можно прислать
 // «картинку» с именем x.html и получить HTML на домене магазина.
@@ -29,6 +30,9 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   'image/webp': '.webp',
   'image/gif': '.gif',
   'image/avif': '.avif',
+  'application/pdf': '.pdf',
+  'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
 };
 
 @Module({
@@ -54,10 +58,10 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
         }),
         limits: { fileSize: MAX_FILE_SIZE },
         fileFilter: (_request, file, callback) => {
-          if (!ALLOWED_IMAGE_TYPES.test(file.mimetype)) {
+          if (!ALLOWED_FILE_TYPES.test(file.mimetype)) {
             callback(
               new BadRequestException(
-                'Допустимы только изображения: png, jpg, webp, gif, avif',
+                'Допустимы изображения (png, jpg, webp, gif, avif) и документы (pdf, doc, docx)',
               ),
               false,
             );

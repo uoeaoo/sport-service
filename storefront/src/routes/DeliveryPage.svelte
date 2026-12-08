@@ -79,18 +79,42 @@
     {/if}
 
     <section class="payment">
-      <h2>Способы оплаты</h2>
+      <h2>Выберите подходящий способ оплаты</h2>
       <div class="payment__grid">
-        <div><strong>Наличными или картой</strong><p>При получении заказа курьеру или в магазине.</p></div>
-        <div><strong>Онлайн</strong><p>Картой на сайте, СБП или через сервис рассрочки.</p></div>
-        <div><strong>Рассрочка</strong><p>Без переплат на 6 и 12 месяцев — оформление онлайн или в магазине.</p></div>
+        <div>
+          <strong>Наличными или картой</strong>
+          <p>При получении заказа курьеру или в магазине.</p>
+        </div>
+        <div>
+          <strong>Картой в магазине</strong>
+          <p>Оплата картой или наличными при самовывозе.</p>
+        </div>
+        <div>
+          <strong>Через интернет-банк</strong>
+          <p>Оплата по счёту для физических и юридических лиц.</p>
+        </div>
+        <div>
+          <strong>В рассрочку</strong>
+          <p>Без переплат на 6 и 12 месяцев — только для клиентов МАХ.</p>
+        </div>
       </div>
     </section>
 
     <section class="question">
-      <h2>Остались вопросы?</h2>
-      <p>Напишите нам — поможем с выбором доставки и оплаты.</p>
-      <a class="question__link" href="/contacts">Перейти в контакты →</a>
+      <div class="question__text">
+        <h2>Остались вопросы?</h2>
+        <p>Напишите телефон — перезвоним, поможем с выбором доставки и ответим на вопросы.</p>
+      </div>
+      <form class="question__form" onsubmit={(event) => event.preventDefault()}>
+        <div class="question__row">
+          <input type="tel" placeholder="+7 (___) ___-__-__" aria-label="Телефон" />
+          <button type="submit">Проконсультируйтесь</button>
+        </div>
+        <label class="question__consent">
+          <input type="checkbox" />
+          Согласен на обработку персональных данных
+        </label>
+      </form>
     </section>
   </div>
 </main>
@@ -105,32 +129,41 @@
   }
   .banner h1 { max-width: 640px; font-size: clamp(24px, 2.8vw, 34px); font-weight: 600; line-height: 1.25; text-transform: uppercase; }
   .section-title { margin: $space-2xl 0 $space-lg; font-size: clamp(22px, 2.4vw, 30px); font-weight: 600; text-transform: uppercase; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: $space-lg; }
-  .tab { @include button-reset; height: 40px; padding: 0 16px; border: 1px solid $color-border; border-radius: $radius-sm; color: $color-muted; font-size: 13px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: $space-lg; }
+  .tab { @include button-reset; height: 38px; padding: 0 14px; border: 1px solid $color-border; border-radius: 4px; background: $color-bg-soft; color: $color-muted; font-size: 12px; }
   .tab:hover { border-color: $color-primary; color: $color-primary; }
-  .tab.is-active { border-color: $color-primary; background: $color-primary; color: #fff; }
+  .tab.is-active { border-color: $color-primary; background: $color-white; color: $color-text; }
   .table { display: flex; flex-direction: column; }
   .table__head, .table__row { display: grid; grid-template-columns: 1.2fr 1fr 0.8fr; gap: $space-md; padding: 14px 0; border-bottom: 1px solid $color-border; font-size: 14px; }
   .table__head { color: $color-muted; font-size: 12px; text-transform: uppercase; }
-  .pickup { display: flex; flex-direction: column; gap: 12px; margin-top: $space-lg; }
-  .pickup h3 { font-size: 16px; font-weight: 600; }
-  .pickup__item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding: 12px 16px; border: 1px solid $color-border; border-radius: $radius-md; }
-  .pickup__name { font-weight: 600; }
-  .pickup__address, .pickup__schedule { color: $color-muted; font-size: 13px; }
-  .pickup__phone { color: $color-primary; font-size: 13px; }
+  .pickup { display: flex; flex-direction: column; gap: 6px; margin-top: $space-lg; padding-top: $space-md; border-top: 1px solid $color-border; }
+  .pickup h3 { font-size: 14px; font-weight: 600; }
+  .pickup__item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 13px; color: $color-muted; }
+  .pickup__name { color: $color-text; font-weight: 500; }
+  .pickup__address, .pickup__schedule { color: $color-muted; }
+  .pickup__phone { color: $color-primary; }
   .payment { margin-top: $space-2xl; padding-top: $space-xl; border-top: 1px solid $color-border; }
-  .payment h2 { margin-bottom: $space-md; font-size: clamp(20px, 2.2vw, 26px); font-weight: 600; text-transform: uppercase; }
-  .payment__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: $space-md; }
-  .payment__grid > div { display: flex; flex-direction: column; gap: 6px; padding: $space-lg; border-radius: $radius-md; background: $color-bg-soft; font-size: 14px; }
-  .payment__grid p { color: $color-muted; font-size: 13px; line-height: 1.5; }
-  .question { display: flex; flex-direction: column; gap: 10px; margin-top: $space-2xl; padding: $space-xl; border-radius: $radius-md; background: $color-bg-soft; }
-  .question h2 { font-size: 22px; font-weight: 600; }
-  .question p, .question__link { color: $color-muted; font-size: 14px; }
-  .question__link { color: $color-primary; }
+  .payment h2 { margin-bottom: $space-lg; font-size: clamp(20px, 2.2vw, 26px); font-weight: 600; text-transform: uppercase; }
+  .payment__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: $space-md; }
+  .payment__grid > div { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .payment__grid strong { font-weight: 500; }
+  .payment__grid p { color: $color-muted; font-size: 12px; line-height: 1.5; }
+  .question { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: $space-xl; align-items: center; margin-top: $space-2xl; padding: clamp(24px, 4vw, 48px); border-radius: 12px; background: $color-bg-soft; }
+  .question__text { display: flex; flex-direction: column; gap: 8px; }
+  .question h2 { font-size: clamp(22px, 2.4vw, 30px); font-weight: 600; }
+  .question p { color: $color-muted; font-size: 13px; line-height: 1.6; }
+  .question__form { display: flex; flex-direction: column; gap: 10px; }
+  .question__row { display: flex; gap: 8px; }
+  .question__row input { flex: 1; height: 44px; padding: 0 14px; border: 1px solid $color-border; border-radius: $radius-sm; background: #fff; font-size: 14px; }
+  .question__row button { @include button-reset; height: 44px; padding: 0 20px; border-radius: $radius-sm; background: $color-primary; color: #fff; font-size: 13px; white-space: nowrap; }
+  .question__consent { display: flex; align-items: center; gap: 6px; color: $color-muted; font-size: 11px; }
+  .question__consent input { accent-color: $color-primary; }
   .error { padding: $space-xl; color: $color-red; text-align: center; }
   @include below(768px) {
     .table__head { display: none; }
     .table__row { grid-template-columns: 1fr; gap: 4px; }
-    .payment__grid { grid-template-columns: 1fr; }
+    .payment__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .question { grid-template-columns: 1fr; }
+    .question__row { flex-direction: column; }
   }
 </style>

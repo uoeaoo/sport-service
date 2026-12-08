@@ -8,6 +8,7 @@
   let promotions = $state<Promotion[]>([]);
   let loading = $state(true);
   let error = $state<string | null>(null);
+  const bannerTitle = $derived(promotions[0]?.name ?? 'Акции и специальные предложения');
 
   onMount(async () => {
     document.title = 'Акции — Спорт Сервис';
@@ -24,7 +25,7 @@
 <main class="promotions">
   <div class="container">
     <div class="banner">
-      <h1>Акции и специальные предложения</h1>
+      <h1>{bannerTitle}</h1>
     </div>
 
     {#if loading}
@@ -53,7 +54,7 @@
               <span class="promo__dates">
                 {formatDate(promotion.startsAt)} — {formatDate(promotion.endsAt)}
               </span>
-              <a class="promo__button" href="/catalog">Перейти в каталог</a>
+              <a class="promo__button" href="/catalog">Подробнее об акции</a>
             </div>
           </article>
         {/each}
@@ -77,7 +78,7 @@
   .promo__media { overflow: hidden; border-radius: 12px; background: $color-bg-soft; aspect-ratio: 1.25; }
   .promo__media img { width: 100%; height: 100%; object-fit: cover; }
   .promo__placeholder { @include flex-center; width: 100%; height: 100%; color: $color-primary; font-size: 64px; font-weight: 600; }
-  .promo__body { display: flex; flex-direction: column; align-items: flex-start; gap: $space-md; }
+  .promo__body { display: flex; flex-direction: column; align-items: flex-start; gap: $space-md; padding: clamp(8px, 2vw, 24px); }
   .promo__body h2 { font-size: clamp(20px, 2.2vw, 28px); font-weight: 600; line-height: 1.25; }
   .promo__body p { color: $color-muted; font-size: 14px; line-height: 1.6; white-space: pre-line; }
   .promo__dates { color: $color-muted; font-size: 12px; }

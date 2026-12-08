@@ -32,7 +32,8 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   'image/avif': '.avif',
   'application/pdf': '.pdf',
   'application/msword': '.doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+    '.docx',
 };
 
 @Module({

@@ -36,6 +36,18 @@
   let shortDescription = $state(product?.shortDescription ?? '');
   let description = $state(product?.description ?? '');
   let images = $state<string[]>(product?.images ?? []);
+  let sku = $state(product?.sku ?? '');
+  let attributeValues = $state<Record<string, string>>(
+    Object.fromEntries((product?.attributes ?? []).map((item) => [item.key, item.value])),
+  );
+  let variantPrices = $state<Record<string, string>>(
+    Object.fromEntries(
+      (product?.variantPrices ?? []).map((item) => [`${item.key}:${item.value}`, String(item.price)]),
+    ),
+  );
+  let characteristics = $state<{ key: string; value: string }[]>(
+    (product?.characteristics ?? []).map((item) => ({ ...item })),
+  );
   let newImageUrl = $state('');
   let uploading = $state(false);
   let saving = $state(false);
@@ -50,6 +62,13 @@
   const subcategoryOptions = $derived(
     subcategories.map((subcategory) => ({ value: subcategory.id, label: subcategory.name })),
   );
+  const categoryAttributes = $derived(
+    categories.find((category) => category.id === categoryId)?.attributes ?? [],
+  );
+  const priceAttribute = $derived(
+    categoryAttributes.find((attribute) => attribute.affectsPrice) ?? null,
+  );
+
   const statusOptions = [
     { value: 'ACTIVE', label: 'Активен' },
     { value: 'INACTIVE', label: 'Скрыт' },
@@ -132,6 +151,25 @@
         isNew,
         isHit,
         isSale,
+        sku: sku.trim() || undefined,
+        attributes: categoryAttributes
+          .filter((attribute) => attributeValues[attribute.key])
+          .map((attribute) => ({
+            key: attribute.key,
+            value: attributeValues[attribute.key],
+          })),
+        variantPrices: priceAttribute
+          ? priceAttribute.values
+              .map((value) => ({
+                key: priceAttribute.key,
+                value,
+                price: Number(variantPrices[`${priceAttribute.key}:${value}`]),
+              }))
+              .filter((variant) => Number.isFinite(variant.price) && variant.price > 0)
+          : [],
+        characteristics: characteristics
+          .map((item) => ({ key: item.key.trim(), value: item.value.trim() }))
+          .filter((item) => item.key && item.value),
         images,
         shortDescription: shortDescription.trim() || undefined,
         description: description.trim() || undefined,
@@ -156,7 +194,10 @@
       <Alert>{error}</Alert>
     {/if}
 
-    <Input label="Название" bind:value={name} required placeholder="Например, Кожаный рюкзак" />
+    <div class="grid">
+      <Input label="Название" bind:value={name} required placeholder="Например, Кожаный рюкзак" />
+      <Input label="Артикул" bind:value={sku} placeholder="2200000000026" hint="Необязательно" />
+    </div>
 
     <div class="grid">
       <Select label="Категория" bind:value={categoryId} options={categoryOptions} required />
@@ -192,6 +233,44 @@
       />
     </div>
 
+    {#if categoryAttributes.length > 0}
+      <section class="attributes">
+        <span class="attributes__title">Параметры категории</span>
+        <div class="grid">
+          {#each categoryAttributes as attribute (attribute.key)}
+            <Select
+              label={`${attribute.label}${attribute.isMain ? ' *' : ''}`}
+              value={attributeValues[attribute.key] ?? ''}
+              options={attribute.values.map((value) => ({ value, label: value }))}
+              placeholder="Не выбрано"
+              onchange={(value) => (attributeValues = { ...attributeValues, [attribute.key]: value })}
+            />
+          {/each}
+        </div>
+
+        {#if priceAttribute}
+          <div class="variants">
+            <span class="variants__title">
+              Цена по параметру «{priceAttribute.label}», ₽
+            </span>
+            <div class="grid grid--3">
+              {#each priceAttribute.values as value (value)}
+                <Input
+                  label={value}
+                  type="number"
+                  bind:value={variantPrices[`${priceAttribute.key}:${value}`]}
+                  placeholder={price || 'Базовая'}
+                />
+              {/each}
+            </div>
+            <p class="variants__hint">
+              Пусто — используется базовая цена. Значения не суммируются, цена берётся из выбранного варианта.
+            </p>
+          </div>
+        {/if}
+      </section>
+    {/if}
+
     <div class="marks">
       <span class="marks__label">Метки на витрине</span>
       <div class="marks__items">
@@ -200,6 +279,37 @@
         <Switch bind:checked={isSale} label="Распродажа" />
       </div>
     </div>
+
+    <section class="characteristics">
+      <div class="characteristics__head">
+        <span class="characteristics__title">Таблица характеристик</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onclick={() => (characteristics = [...characteristics, { key: '', value: '' }])}
+        >
+          {#snippet leading()}<Icon name="plus" size={14} />{/snippet}
+          Добавить строку
+        </Button>
+      </div>
+      {#if characteristics.length === 0}
+        <p class="characteristics__hint">Любые пары «ключ — значение»: материал, вес, гарантия.</p>
+      {:else}
+        {#each characteristics as item, index (index)}
+          <div class="characteristics__row">
+            <Input label="Характеристика" bind:value={item.key} placeholder="Материал" />
+            <Input label="Значение" bind:value={item.value} placeholder="Карбон" />
+            <Button
+              variant="ghost"
+              size="sm"
+              onclick={() => (characteristics = characteristics.filter((_, position) => position !== index))}
+            >
+              <Icon name="trash" size={14} />
+            </Button>
+          </div>
+        {/each}
+      {/if}
+    </section>
 
     <Input label="Краткое описание" bind:value={shortDescription} placeholder="Необязательно" />
     <Textarea label="Описание" bind:value={description} rows={4} placeholder="Необязательно" />
@@ -276,6 +386,55 @@
     gap: $space-sm;
     padding-top: $space-sm;
     border-top: 1px solid $color-border;
+  }
+
+  .attributes,
+  .characteristics {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    padding: $space-md;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+  }
+
+  .attributes__title,
+  .characteristics__title {
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .variants {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    padding-top: $space-sm;
+    border-top: 1px dashed $color-border;
+  }
+
+  .variants__title {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .variants__hint,
+  .characteristics__hint {
+    color: $color-text-muted;
+    font-size: 12px;
+  }
+
+  .characteristics__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-md;
+  }
+
+  .characteristics__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 40px;
+    gap: $space-sm;
+    align-items: end;
   }
 
   .marks {

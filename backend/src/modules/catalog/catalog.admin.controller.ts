@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ import { CategoriesService } from './categories.service';
 import {
   CreateCategoryDto,
   CreateSubcategoryDto,
+  UpdateCategoryAttributesDto,
   UpdateCategoryDto,
   UpdateSubcategoryDto,
 } from './dto/category.dto';
@@ -63,6 +65,23 @@ export class CategoriesController {
     @Req() request: Request,
   ) {
     return this.categoriesService.updateCategory(
+      id,
+      dto,
+      actor,
+      requestMeta(request),
+    );
+  }
+
+  @Put(':id/attributes')
+  @RequirePermissions(PERMISSIONS.CATEGORIES_ATTRIBUTES)
+  @ApiOperation({ summary: 'Параметры и характеристики категории' })
+  setAttributes(
+    @Param('id') id: string,
+    @Body() dto: UpdateCategoryAttributesDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.categoriesService.setAttributes(
       id,
       dto,
       actor,

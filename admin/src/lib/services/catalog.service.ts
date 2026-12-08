@@ -5,6 +5,17 @@ export interface CategoryPayload {
   name: string;
   description?: string;
   sortOrder?: number;
+  previewImage?: string;
+}
+
+export interface CategoryAttributePayload {
+  key?: string;
+  label: string;
+  values: string[];
+  isMain?: boolean;
+  isFilterable?: boolean;
+  affectsPrice?: boolean;
+  sortOrder?: number;
 }
 
 export interface SubcategoryPayload {
@@ -24,6 +35,13 @@ export interface ProductPayload {
   shortDescription?: string;
   description?: string;
   images?: string[];
+  sku?: string;
+  isNew?: boolean;
+  isHit?: boolean;
+  isSale?: boolean;
+  attributes?: { key: string; value: string }[];
+  variantPrices?: { key: string; value: string; price: number }[];
+  characteristics?: { key: string; value: string }[];
 }
 
 export interface ProductsQuery {
@@ -43,6 +61,11 @@ export const catalogService = {
 
   updateCategory: (id: string, payload: Partial<CategoryPayload>): Promise<CategoryNode> =>
     api.patch<CategoryNode>(`/categories/${id}`, payload),
+
+  setCategoryAttributes: (
+    id: string,
+    attributes: CategoryAttributePayload[],
+  ): Promise<unknown> => api.put(`/categories/${id}/attributes`, { attributes }),
 
   deleteCategory: (id: string): Promise<void> => api.delete<void>(`/categories/${id}`),
 

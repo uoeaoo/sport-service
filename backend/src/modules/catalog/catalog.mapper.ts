@@ -47,6 +47,17 @@ export interface ProductResponse {
   isNew: boolean;
   isHit: boolean;
   isSale: boolean;
+  sku: string | null;
+  views: number;
+  purchases: number;
+  attributes: { key: string; value: string }[];
+  variantPrices: {
+    key: string;
+    value: string;
+    price: number;
+    priceMinor: number;
+  }[];
+  characteristics: { key: string; value: string }[];
   images: string[];
   categoryId: string | null;
   subcategoryId: string | null;
@@ -83,6 +94,23 @@ export function toProductResponse(doc: ProductDocument): ProductResponse {
     isNew: doc.isNew ?? false,
     isHit: doc.isHit ?? false,
     isSale: doc.isSale ?? false,
+    sku: doc.sku ?? null,
+    views: doc.views ?? 0,
+    purchases: doc.purchases ?? 0,
+    attributes: (doc.attributes ?? []).map((attribute) => ({
+      key: attribute.key,
+      value: attribute.value,
+    })),
+    variantPrices: (doc.variantPrices ?? []).map((variant) => ({
+      key: variant.key,
+      value: variant.value,
+      price: fromMinor(variant.priceMinor),
+      priceMinor: variant.priceMinor,
+    })),
+    characteristics: (doc.characteristics ?? []).map((item) => ({
+      key: item.key,
+      value: item.value,
+    })),
     images: doc.images ?? [],
     categoryId,
     subcategoryId,

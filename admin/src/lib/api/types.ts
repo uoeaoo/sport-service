@@ -45,13 +45,25 @@ export interface SubcategoryNode {
   productCount: number
 }
 
+export interface CategoryAttribute {
+  key: string
+  label: string
+  values: string[]
+  isMain: boolean
+  isFilterable: boolean
+  affectsPrice: boolean
+  sortOrder: number
+}
+
 export interface CategoryNode {
   id: string
   name: string
   slug: string
   description: string | null
+  previewImage: string | null
   sortOrder: number
   productCount: number
+  attributes: CategoryAttribute[]
   subcategories: SubcategoryNode[]
 }
 
@@ -80,6 +92,12 @@ export interface Product {
   isNew: boolean
   isHit: boolean
   isSale: boolean
+  sku: string | null
+  views: number
+  purchases: number
+  attributes: { key: string; value: string }[]
+  variantPrices: { key: string; value: string; price: number; priceMinor: number }[]
+  characteristics: { key: string; value: string }[]
   images: string[]
   categoryId: string | null
   subcategoryId: string | null

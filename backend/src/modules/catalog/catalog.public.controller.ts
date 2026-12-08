@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/public.decorator';
 import { CategoriesService } from './categories.service';
@@ -40,9 +40,35 @@ export class CatalogController {
     return { categories, products: products.items };
   }
 
+  @Get('products/:idOrSlug/similar')
+  @ApiOperation({ summary: 'Похожие товары по основным параметрам' })
+  similar(@Param('idOrSlug') idOrSlug: string, @Query('limit') limit?: string) {
+    return this.productsService.similar(
+      idOrSlug,
+      limit ? Math.min(Number(limit) || 4, 8) : 4,
+    );
+  }
+
+  @Post('products/:idOrSlug/view')
+  @ApiOperation({ summary: 'Учесть просмотр карточки товара' })
+  view(@Param('idOrSlug') idOrSlug: string) {
+    return this.productsService.incrementViews(idOrSlug);
+  }
+
   @Get('products/:idOrSlug')
   @ApiOperation({ summary: 'Карточка активного товара по id или slug' })
   product(@Param('idOrSlug') idOrSlug: string) {
     return this.productsService.findOne(idOrSlug, true);
+  }
+
+  @Get('compare')
+  @ApiOperation({ summary: 'Сравнение товаров одной категории (до 3)' })
+  compare(@Query('ids') ids?: string) {
+    return this.productsService.compare(
+      (ids ?? '')
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean),
+    );
   }
 }

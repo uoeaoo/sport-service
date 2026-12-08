@@ -15,6 +15,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 import {
   PRODUCT_STATUSES,
@@ -22,6 +23,48 @@ import {
 } from '../schemas/product.schema';
 
 const IMAGE_PATTERN = /^(https?:\/\/\S+|\/uploads\/\S+)$/;
+
+export class ProductAttributeDto {
+  @ApiProperty({ example: 'frame_size' })
+  @IsString()
+  @MaxLength(64)
+  key!: string;
+
+  @ApiProperty({ example: 'M' })
+  @IsString()
+  @MaxLength(120)
+  value!: string;
+}
+
+export class ProductVariantPriceDto {
+  @ApiProperty({ example: 'frame_size' })
+  @IsString()
+  @MaxLength(64)
+  key!: string;
+
+  @ApiProperty({ example: 'S' })
+  @IsString()
+  @MaxLength(120)
+  value!: string;
+
+  @ApiProperty({ example: 29900, description: 'Фиксированная цена, ₽' })
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  price!: number;
+}
+
+export class ProductCharacteristicDto {
+  @ApiProperty({ example: 'Материал' })
+  @IsString()
+  @MaxLength(120)
+  key!: string;
+
+  @ApiProperty({ example: 'Карбон' })
+  @IsString()
+  @MaxLength(500)
+  value!: string;
+}
 
 export class CreateProductDto {
   @ApiProperty({ example: 'Кожаная сумка' })
@@ -100,6 +143,38 @@ export class CreateProductDto {
   @IsOptional()
   @IsBoolean()
   isSale?: boolean;
+
+  @ApiPropertyOptional({ example: '2200000000026' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{1,64}$/, {
+    message: 'Артикул: буквы, цифры, дефис и подчёркивание, до 64 символов',
+  })
+  sku?: string;
+
+  @ApiPropertyOptional({ type: [ProductAttributeDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => ProductAttributeDto)
+  attributes?: ProductAttributeDto[];
+
+  @ApiPropertyOptional({ type: [ProductVariantPriceDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => ProductVariantPriceDto)
+  variantPrices?: ProductVariantPriceDto[];
+
+  @ApiPropertyOptional({ type: [ProductCharacteristicDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => ProductCharacteristicDto)
+  characteristics?: ProductCharacteristicDto[];
 
   @ApiPropertyOptional({ type: [String], description: 'Ссылки на изображения' })
   @IsOptional()

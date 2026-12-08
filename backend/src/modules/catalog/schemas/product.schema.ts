@@ -3,6 +3,45 @@ import { HydratedDocument, Types } from 'mongoose';
 
 export type ProductDocument = HydratedDocument<Product>;
 
+@Schema({ _id: false })
+export class ProductAttribute {
+  @Prop({ type: String, required: true, trim: true })
+  key!: string;
+
+  @Prop({ type: String, required: true, trim: true })
+  value!: string;
+}
+
+const ProductAttributeSchema = SchemaFactory.createForClass(ProductAttribute);
+
+@Schema({ _id: false })
+export class ProductVariantPrice {
+  @Prop({ type: String, required: true, trim: true })
+  key!: string;
+
+  @Prop({ type: String, required: true, trim: true })
+  value!: string;
+
+  @Prop({ type: Number, required: true, min: 0 })
+  priceMinor!: number;
+}
+
+const ProductVariantPriceSchema =
+  SchemaFactory.createForClass(ProductVariantPrice);
+
+@Schema({ _id: false })
+export class ProductCharacteristic {
+  @Prop({ type: String, required: true, trim: true })
+  key!: string;
+
+  @Prop({ type: String, required: true, trim: true })
+  value!: string;
+}
+
+const ProductCharacteristicSchema = SchemaFactory.createForClass(
+  ProductCharacteristic,
+);
+
 export const PRODUCT_STATUSES = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
@@ -72,8 +111,30 @@ export class Product {
   /** Ссылки на изображения: внешние URL или файлы из /uploads. */
   @Prop({ type: [String], default: [] })
   images!: string[];
+
+  @Prop({ type: String, trim: true })
+  sku?: string | null;
+
+  @Prop({ type: Number, default: 0 })
+  views!: number;
+
+  @Prop({ type: Number, default: 0 })
+  purchases!: number;
+
+  /** Значения параметров категории: один вариант на параметр. */
+  @Prop({ type: [ProductAttributeSchema], default: [] })
+  attributes!: ProductAttribute[];
+
+  /** Фиксированная цена для значения параметра (цена в копейках). */
+  @Prop({ type: [ProductVariantPriceSchema], default: [] })
+  variantPrices!: ProductVariantPrice[];
+
+  /** Свободная таблица характеристик «ключ — значение». */
+  @Prop({ type: [ProductCharacteristicSchema], default: [] })
+  characteristics!: ProductCharacteristic[];
 }
 
 export const ProductSchema = SchemaFactory.createForClass(Product);
 ProductSchema.index({ status: 1, createdAt: -1 });
+ProductSchema.index({ sku: 1 }, { unique: true, sparse: true });
 ProductSchema.index({ name: 'text', description: 'text' });

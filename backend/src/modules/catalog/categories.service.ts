@@ -23,6 +23,7 @@ import {
 import type {
   CreateCategoryDto,
   CreateSubcategoryDto,
+  UpdateCategoryAttributesDto,
   UpdateCategoryDto,
   UpdateSubcategoryDto,
 } from './dto/category.dto';
@@ -38,13 +39,25 @@ export interface SubcategoryNode {
   productCount: number;
 }
 
+export interface CategoryAttributeNode {
+  key: string;
+  label: string;
+  values: string[];
+  isMain: boolean;
+  isFilterable: boolean;
+  affectsPrice: boolean;
+  sortOrder: number;
+}
+
 export interface CategoryNode {
   id: string;
   name: string;
   slug: string;
   description: string | null;
+  previewImage: string | null;
   sortOrder: number;
   productCount: number;
+  attributes: CategoryAttributeNode[];
   subcategories: SubcategoryNode[];
 }
 
@@ -119,7 +132,17 @@ export class CategoriesService {
       name: category.name,
       slug: category.slug,
       description: category.description ?? null,
+      previewImage: category.previewImage ?? null,
       sortOrder: category.sortOrder,
+      attributes: (category.attributes ?? []).map((attribute) => ({
+        key: attribute.key,
+        label: attribute.label,
+        values: attribute.values ?? [],
+        isMain: attribute.isMain,
+        isFilterable: attribute.isFilterable,
+        affectsPrice: attribute.affectsPrice,
+        sortOrder: attribute.sortOrder,
+      })),
       productCount: categoryCountMap.get(category._id.toString()) ?? 0,
       subcategories: byCategory.get(category._id.toString()) ?? [],
     }));
@@ -160,6 +183,7 @@ export class CategoriesService {
       name,
       slug: await this.uniqueCategorySlug(name),
       description: dto.description,
+      previewImage: dto.previewImage ?? null,
       sortOrder: dto.sortOrder ?? 0,
     });
 
@@ -192,6 +216,8 @@ export class CategoriesService {
       category.name = dto.name.trim();
     }
     if (dto.description !== undefined) category.description = dto.description;
+    if (dto.previewImage !== undefined)
+      category.previewImage = dto.previewImage;
     if (dto.sortOrder !== undefined) category.sortOrder = dto.sortOrder;
     await category.save();
 
@@ -201,6 +227,75 @@ export class CategoriesService {
       entity: 'category',
       entityId: id,
       meta: { fields: Object.keys(dto) },
+      ...meta,
+    });
+    return category;
+  }
+
+  async setAttributes(
+    id: string,
+    dto: UpdateCategoryAttributesDto,
+    actor: AuthenticatedUser,
+    meta: RequestMeta,
+  ): Promise<CategoryDocument> {
+    const category = await this.getCategory(id);
+    const usedKeys = new Set<string>();
+
+    const attributes = dto.attributes.map((attribute, index) => {
+      const label = attribute.label.trim();
+      let key = (attribute.key?.trim() || slugify(label))
+        .replace(/[^a-z0-9_]/g, '_')
+        .replace(/^_+|_+$/g, '');
+      if (!key) key = `attr_${index + 1}`;
+      if (usedKeys.has(key)) {
+        throw new BadRequestException(
+          `Параметр с кодом «${key}» уже есть в категории`,
+        );
+      }
+      usedKeys.add(key);
+
+      const values = [
+        ...new Set(
+          attribute.values.map((value) => value.trim()).filter(Boolean),
+        ),
+      ];
+      if (values.length === 0) {
+        throw new BadRequestException(
+          `У параметра «${label}» должен быть хотя бы один вариант`,
+        );
+      }
+
+      return {
+        key,
+        label,
+        values,
+        isMain: attribute.isMain ?? false,
+        isFilterable: attribute.isFilterable ?? true,
+        affectsPrice: attribute.affectsPrice ?? false,
+        sortOrder: attribute.sortOrder ?? index,
+      };
+    });
+
+    if (attributes.filter((attribute) => attribute.isMain).length > 2) {
+      throw new BadRequestException(
+        'Основных параметров может быть не больше двух',
+      );
+    }
+    if (attributes.filter((attribute) => attribute.affectsPrice).length > 1) {
+      throw new BadRequestException(
+        'Только один параметр категории может влиять на цену',
+      );
+    }
+
+    category.attributes = attributes;
+    await category.save();
+
+    await this.audit.record({
+      actor,
+      action: 'category.attributes.update',
+      entity: 'category',
+      entityId: id,
+      meta: { count: attributes.length },
       ...meta,
     });
     return category;

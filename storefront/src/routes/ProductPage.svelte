@@ -4,8 +4,9 @@
   import Skeleton from '../lib/components/base/Skeleton.svelte';
   import ProductCarousel from '../lib/components/common/ProductCarousel.svelte';
   import { catalogService } from '../lib/services/catalog.service';
-  import { cartActions } from '../lib/stores/cart.store';
+  import { cart, cartActions } from '../lib/stores/cart.store';
   import { compare, compareActions } from '../lib/stores/compare.store';
+  import { favorites, favoritesActions } from '../lib/stores/favorites.store';
   import type { CategoryNode, Product } from '../lib/api/types';
 
   interface Props { slug: string }
@@ -21,6 +22,7 @@
   let activeImage = $state(0);
   let valueStart = $state<Record<string, number>>({});
   let shared = $state(false);
+  let activeTab = $state('about');
 
   const category = $derived(categories.find((item) => item.id === product?.categoryId) ?? null);
   const priceAttribute = $derived(category?.attributes.find((attribute) => attribute.affectsPrice) ?? null);
@@ -66,6 +68,41 @@
     return product.finalPrice;
   });
   const inCompare = $derived(product ? $compare.items.some((item) => item.id === product?.id) : false);
+  const currentQuantity = $derived(
+    product ? ($cart.items.find((item) => item.id === product?.id)?.quantity ?? 0) : 0,
+  );
+  const isFavorite = $derived(product ? $favorites.ids.includes(product.id) : false);
+  const displayGroups = $derived(variantGroups.slice(0, 2));
+
+  const tabs = [
+    { id: 'about', label: 'О товаре' },
+    { id: 'specs', label: 'Характеристики' },
+    { id: 'delivery', label: 'Доставка и оплата' },
+    { id: 'warranty', label: 'Гарантии' },
+  ];
+
+  const keyFeatures = $derived.by(() => {
+    if (!product || !category) return [];
+    return product.variantAttributes
+      .filter((variant) => category.attributes.find((attribute) => attribute.key === variant.key)?.isMain)
+      .map((variant) => {
+        const definition = category?.attributes.find((attribute) => attribute.key === variant.key);
+        return `${definition?.label ?? variant.key}: ${selected[variant.key] ?? variant.values[0]}`;
+      });
+  });
+
+  const specRows = $derived.by(() => {
+    if (!product) return [];
+    const rows = product.characteristics.map((item) => ({ key: item.key, value: item.value }));
+    for (const variant of product.variantAttributes) {
+      const definition = category?.attributes.find((attribute) => attribute.key === variant.key);
+      rows.push({
+        key: definition?.label ?? variant.key,
+        value: selected[variant.key] ?? variant.values.join(', '),
+      });
+    }
+    return rows;
+  });
 
   async function load(): Promise<void> {
     loading = true;
@@ -114,6 +151,11 @@
       price,
       image: product.images[0] ?? '',
     });
+  }
+
+  function toggleFavorite(): void {
+    if (!product) return;
+    favoritesActions.toggle(product.id);
   }
 
   async function shareProduct(): Promise<void> {
@@ -209,15 +251,39 @@
               <span class="price__value">{price.toLocaleString('ru-RU')} ₽</span>
             </div>
 
-            <div class="installment">
-              <span class="installment__label">Рассрочка:</span>
-              <span>{Math.round(price / 24).toLocaleString('ru-RU')} ₽ в месяц / 24 месяца</span>
+            <div class="purchase">
+              {#if currentQuantity > 0}
+                <div class="quantity">
+                  <button type="button" aria-label="Уменьшить количество" onclick={() => product && cartActions.decrement(product.id)}>−</button>
+                  <span>{currentQuantity}</span>
+                  <button type="button" aria-label="Увеличить количество" onclick={() => product && cartActions.increment(product.id)}>+</button>
+                </div>
+              {:else}
+                <button
+                  class="button button--primary"
+                  type="button"
+                  disabled={product.stock === 0}
+                  onclick={addToCart}
+                >
+                  Добавить в корзину
+                </button>
+              {/if}
+
+              <button
+                class="favorite"
+                class:is-active={isFavorite}
+                type="button"
+                aria-label={isFavorite ? 'Убрать из избранного' : 'Добавить в избранное'}
+                onclick={toggleFavorite}
+              >
+                <Images name="heart" size={20} />
+              </button>
             </div>
           </div>
 
           {#if variantGroups.length > 0}
-            <div class="options" class:options--scroll={variantGroups.length > 2}>
-              {#each variantGroups as group (group.key)}
+            <div class="options">
+              {#each displayGroups as group (group.key)}
                 <div class="option">
                   <span class="option__label">{group.label}:</span>
                   <div class="option__row">
@@ -259,30 +325,61 @@
             </div>
           {/if}
 
-          <div class="actions">
-            <button class="button button--primary" type="button" disabled={product.stock === 0} onclick={addToCart}>
-              {product.stock > 0 ? 'В корзину' : 'Нет в наличии'}
-            </button>
-          </div>
         </div>
       </div>
 
-      <div class="details">
-        <section class="details__block">
-          <h2>О товаре</h2>
-          <p>{product.description ?? product.shortDescription ?? 'Описание скоро появится.'}</p>
-        </section>
-        {#if product.characteristics.length > 0}
-          <section class="details__block">
-            <h2>Характеристики</h2>
-            <dl class="specs">
-              {#each product.characteristics as item (item.key + item.value)}
-                <div><dt>{item.key}</dt><dd>{item.value}</dd></div>
-              {/each}
-            </dl>
-          </section>
-        {/if}
-      </div>
+      <section class="tabs">
+        <div class="tabs__head">
+          {#each tabs as tab (tab.id)}
+            <button
+              class="tabs__tab"
+              class:is-active={activeTab === tab.id}
+              type="button"
+              onclick={() => (activeTab = tab.id)}
+            >
+              {tab.label}
+            </button>
+          {/each}
+        </div>
+
+        <div class="tabs__body">
+          {#if activeTab === 'about'}
+            {#if keyFeatures.length > 0}
+              <div class="features">
+                <span class="features__title">Ключевые особенности</span>
+                <div class="features__list">
+                  {#each keyFeatures as feature (feature)}
+                    <span class="features__chip">{feature}</span>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+            <p class="tabs__text">
+              {product.description ?? product.shortDescription ?? 'Описание скоро появится.'}
+            </p>
+          {:else if activeTab === 'specs'}
+            {#if specRows.length > 0}
+              <dl class="specs">
+                {#each specRows as item (item.key + item.value)}
+                  <div><dt>{item.key}</dt><dd>{item.value}</dd></div>
+                {/each}
+              </dl>
+            {:else}
+              <p class="tabs__text">Характеристики скоро появятся.</p>
+            {/if}
+          {:else if activeTab === 'delivery'}
+            <p class="tabs__text">
+              Доставка по Санкт-Петербургу — в день заказа, по России — транспортными компаниями и СДЭК.
+              Оплата картой, наличными при получении или в рассрочку.
+            </p>
+          {:else}
+            <p class="tabs__text">
+              Официальная гарантия производителя. Собственный сервисный центр в Санкт-Петербурге —
+              диагностика и ремонт по гарантии.
+            </p>
+          {/if}
+        </div>
+      </section>
 
       {#if similar.length > 0}
         <section class="section">
@@ -329,14 +426,20 @@
   .quick__link:hover, .quick__link.is-active { color: $color-primary; }
   .stock { display: inline-flex; align-items: center; gap: 6px; color: $color-text; font-size: 14px; }
   .stock__dot { width: 8px; height: 8px; border-radius: 50%; background: $color-green; }
-  .price-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: $space-md; padding-top: $space-sm; }
+  .price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-md; padding-top: $space-sm; }
+  .purchase { display: flex; align-items: center; gap: 10px; }
+  .quantity { display: inline-flex; align-items: center; height: 48px; border: 1px solid $color-border; border-radius: $radius-sm; overflow: hidden; }
+  .quantity button { @include button-reset; @include flex-center; width: 40px; height: 100%; font-size: 20px; color: $color-text; }
+  .quantity button:hover { background: $color-bg-soft; }
+  .quantity span { min-width: 36px; text-align: center; font-weight: 600; }
+  .favorite { @include button-reset; @include flex-center; width: 48px; height: 48px; border: 1px solid $color-border; border-radius: $radius-sm; color: $color-muted; }
+  .favorite:hover, .favorite.is-active { border-color: $color-salmon; color: $color-salmon; }
   .price { display: flex; flex-direction: column; gap: 2px; }
   .price__old { color: $color-muted; font-size: 14px; text-decoration: line-through; }
   .price__value { font-size: clamp(30px, 3vw, 40px); font-weight: 600; line-height: 1; }
-  .installment { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid $color-border; border-radius: $radius-sm; background: $color-bg-soft; font-size: 12px; }
-  .installment__label { color: $color-muted; }
+
   .options { display: flex; flex-direction: column; gap: $space-md; padding-top: $space-sm; }
-  .options--scroll { max-height: 330px; overflow-y: auto; padding-right: 6px; }
+
   .option { display: flex; flex-direction: column; gap: 8px; }
   .option__label { font-size: 16px; font-weight: 400; }
   .option__row { display: flex; align-items: center; gap: 8px; }
@@ -347,17 +450,24 @@
   .option__value { @include button-reset; min-height: clamp(64px, 7vw, 86px); padding: 10px 16px; border: 1px solid $color-primary; border-radius: 6px; background: $color-white; font-size: clamp(15px, 1.4vw, 18px); text-align: center; }
   .option__value:hover { background: $color-primary-soft; }
   .option__value.is-active { border-width: 2px; box-shadow: inset 0 0 0 1px $color-primary; }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: $space-sm; }
-  .actions .button--primary { width: 100%; }
+
   .button { @include button-reset; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: $radius-sm; font-size: 14px; }
   .button--primary { background: $color-primary; color: #fff; }
   .button--primary:hover { background: $color-primary-dark; }
   .button--primary:disabled { opacity: 0.5; cursor: default; }
-  .details { display: grid; grid-template-columns: 1fr 1fr; gap: $space-xl; margin-top: $space-2xl; padding-top: $space-xl; border-top: 1px solid $color-border; }
-  .details__block { display: flex; flex-direction: column; gap: $space-sm; }
-  .details__block h2 { font-size: 18px; font-weight: 600; }
-  .details__block p { color: $color-muted; font-size: 14px; line-height: 1.6; }
-  .specs { display: flex; flex-direction: column; margin: 0; }
+  .tabs { margin-top: $space-2xl; border-top: 1px solid $color-border; }
+  .tabs__head { display: flex; flex-wrap: wrap; gap: $space-lg; }
+  .tabs__tab { @include button-reset; position: relative; padding: 16px 0; color: $color-muted; font-size: 15px; }
+  .tabs__tab:hover { color: $color-primary; }
+  .tabs__tab.is-active { color: $color-text; font-weight: 600; }
+  .tabs__tab.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: $color-primary; }
+  .tabs__body { padding-top: $space-lg; }
+  .tabs__text { max-width: 860px; color: $color-muted; font-size: 15px; line-height: 1.65; }
+  .features { display: flex; flex-direction: column; gap: 8px; margin-bottom: $space-md; }
+  .features__title { font-size: 14px; font-weight: 600; }
+  .features__list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .features__chip { padding: 6px 12px; border: 1px solid $color-border; border-radius: $radius-pill; background: $color-bg-soft; font-size: 13px; }
+  .specs { display: flex; flex-direction: column; max-width: 860px; margin: 0; }
   .specs div { display: flex; justify-content: space-between; gap: $space-md; padding: 10px 0; border-bottom: 1px solid $color-border; font-size: 14px; }
   .specs dt { color: $color-muted; }
   .specs dd { margin: 0; font-weight: 500; }

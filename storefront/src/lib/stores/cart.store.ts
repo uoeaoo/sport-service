@@ -13,6 +13,8 @@ export interface CartItem {
 interface CartState {
   items: CartItem[];
   add: (item: Omit<CartItem, 'quantity'>) => void;
+  increment: (id: string) => void;
+  decrement: (id: string) => void;
   remove: (id: string) => void;
   clear: () => void;
 }
@@ -31,6 +33,20 @@ const store = createStore<CartState>((set) => ({
       }
       return { items: [...state.items, { ...item, quantity: 1 }] };
     }),
+  increment: (id) =>
+    set((state) => ({
+      items: state.items.map((entry) =>
+        entry.id === id ? { ...entry, quantity: entry.quantity + 1 } : entry,
+      ),
+    })),
+  decrement: (id) =>
+    set((state) => ({
+      items: state.items
+        .map((entry) =>
+          entry.id === id ? { ...entry, quantity: entry.quantity - 1 } : entry,
+        )
+        .filter((entry) => entry.quantity > 0),
+    })),
   remove: (id) => set((state) => ({ items: state.items.filter((entry) => entry.id !== id) })),
   clear: () => set({ items: [] }),
 }));
@@ -43,6 +59,8 @@ export const cartCount = derived(cart, ($cart) =>
 
 export const cartActions = {
   add: (item: Omit<CartItem, 'quantity'>): void => store.getState().add(item),
+  increment: (id: string): void => store.getState().increment(id),
+  decrement: (id: string): void => store.getState().decrement(id),
   remove: (id: string): void => store.getState().remove(id),
   clear: (): void => store.getState().clear(),
 };

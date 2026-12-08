@@ -474,8 +474,10 @@ export class ProductsService {
     if (dto.includesWarrantyCard !== undefined) {
       update.includesWarrantyCard = dto.includesWarrantyCard;
     }
-    if (dto.includesManual !== undefined) update.includesManual = dto.includesManual;
-    if (dto.manualUrl !== undefined) update.manualUrl = dto.manualUrl.trim() || null;
+    if (dto.includesManual !== undefined)
+      update.includesManual = dto.includesManual;
+    if (dto.manualUrl !== undefined)
+      update.manualUrl = dto.manualUrl.trim() || null;
     if (dto.attributes !== undefined) update.attributes = dto.attributes;
     if (dto.variantAttributes !== undefined) {
       update.variantAttributes = dto.variantAttributes.map((attribute) => ({

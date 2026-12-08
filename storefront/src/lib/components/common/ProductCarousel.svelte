@@ -66,6 +66,7 @@
   }
 
   .carousel__item {
+    display: flex;
     flex: 0 0 clamp(240px, 22vw, 320px);
     scroll-snap-align: start;
   }

@@ -127,6 +127,8 @@
   .card {
     display: flex;
     flex-direction: column;
+    width: 100%;
+    height: 100%;
     min-width: 0;
     border: 1px solid $color-border;
     border-radius: $radius-md;
@@ -192,15 +194,21 @@
 
   .card__body {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 8px;
     padding: $space-md;
   }
 
   .card__name {
+    display: -webkit-box;
+    overflow: hidden;
+    min-height: 2.6em;
     font-size: 14px;
     font-weight: 600;
     line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 
     &:hover {
       color: $color-primary;
@@ -208,9 +216,14 @@
   }
 
   .card__description {
+    display: -webkit-box;
+    overflow: hidden;
+    min-height: 2.8em;
     color: $color-muted;
     font-size: 12px;
     line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .card__prices {
@@ -258,6 +271,7 @@
   }
 
   .card__cta {
+    margin-top: auto;
     @include button-reset;
     height: 40px;
     border-radius: $radius-sm;

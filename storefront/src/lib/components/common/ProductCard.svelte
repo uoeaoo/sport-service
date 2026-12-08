@@ -2,6 +2,7 @@
   import Images from '../images/Images.svelte';
   import Badge from '../base/Badge.svelte';
   import { cartActions } from '../../stores/cart.store';
+  import { compare, compareActions } from '../../stores/compare.store';
   import type { Product } from '../../api/types';
 
   interface Props {
@@ -10,9 +11,45 @@
 
   let { product }: Props = $props();
 
-  const image = $derived(product.images?.[0] ?? '');
+  let activeImage = $state(0);
+  let hoverTimer: number | undefined;
+  const image = $derived(product.images?.[activeImage] ?? '');
+
+  function startHover(): void {
+    if (product.images.length < 2) return;
+    hoverTimer = window.setInterval(() => {
+      activeImage = (activeImage + 1) % product.images.length;
+    }, 900);
+  }
+
+  function stopHover(): void {
+    window.clearInterval(hoverTimer);
+    activeImage = 0;
+  }
   const hasDiscount = $derived((product.discountPercent ?? 0) > 0);
   const available = $derived(product.stock > 0);
+  const inCompare = $derived($compare.items.some((item) => item.id === product.id));
+  const badge = $derived(
+    product.isSale || hasDiscount
+      ? {
+          tone: 'salmon' as const,
+          text: hasDiscount ? `−${product.discountPercent}%` : 'Распродажа',
+        }
+      : product.isHit
+        ? { tone: 'primary' as const, text: 'Хит' }
+        : product.isNew
+          ? { tone: 'green' as const, text: 'Новинка' }
+          : null,
+  );
+
+  function toggleCompare(): void {
+    if (!product.categoryId) return;
+    compareActions.toggle({
+      id: product.id,
+      categoryId: product.categoryId,
+      name: product.name,
+    });
+  }
 
   function addToCart(): void {
     cartActions.add({
@@ -25,13 +62,22 @@
   }
 </script>
 
-<article class="card">
+<article class="card" onmouseenter={startHover} onmouseleave={stopHover}>
   <div class="card__media">
-    {#if hasDiscount}
-      <Badge tone="salmon">−{product.discountPercent}%</Badge>
-    {:else if available}
-      <Badge tone="green">Новинка</Badge>
+    {#if badge}
+      <Badge tone={badge.tone}>{badge.text}</Badge>
     {/if}
+
+    <button
+      class="card__compare"
+      class:is-active={inCompare}
+      type="button"
+      title={inCompare ? 'Убрать из сравнения' : 'Добавить в сравнение'}
+      aria-label={inCompare ? 'Убрать из сравнения' : 'Добавить в сравнение'}
+      onclick={toggleCompare}
+    >
+      <Images name="compare" size={16} />
+    </button>
 
     <a class="card__image-link" href={`/product/${product.slug}`}>
       {#if image}
@@ -49,9 +95,9 @@
     {/if}
 
     <div class="card__prices">
-      {#if hasDiscount}
-        <span class="card__old-price">{product.price.toLocaleString('ru-RU')} ₽</span>
-      {/if}
+      <span class="card__old-price" class:is-empty={!hasDiscount}>
+        {hasDiscount ? `${product.price.toLocaleString('ru-RU')} ₽` : ''}
+      </span>
       <span class="card__price">{product.finalPrice.toLocaleString('ru-RU')} ₽</span>
     </div>
 
@@ -81,6 +127,8 @@
   .card {
     display: flex;
     flex-direction: column;
+    width: 100%;
+    height: 100%;
     min-width: 0;
     border: 1px solid $color-border;
     border-radius: $radius-md;
@@ -91,7 +139,7 @@
 
   .card__media {
     position: relative;
-    aspect-ratio: 1 / 1.05;
+    aspect-ratio: 1 / 1;
     background: $color-white;
 
     :global(.badge) {
@@ -99,6 +147,27 @@
       top: 10px;
       left: 10px;
       z-index: 2;
+    }
+  }
+
+  .card__compare {
+    @include button-reset;
+    @include flex-center;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 85%);
+    color: $color-muted;
+    @include transition(background-color, color);
+
+    &:hover,
+    &.is-active {
+      background: $color-primary;
+      color: $color-white;
     }
   }
 
@@ -125,15 +194,21 @@
 
   .card__body {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 8px;
     padding: $space-md;
   }
 
   .card__name {
+    display: -webkit-box;
+    overflow: hidden;
+    min-height: 2.6em;
     font-size: 14px;
     font-weight: 600;
     line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 
     &:hover {
       color: $color-primary;
@@ -141,9 +216,14 @@
   }
 
   .card__description {
+    display: -webkit-box;
+    overflow: hidden;
+    min-height: 2.8em;
     color: $color-muted;
     font-size: 12px;
     line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .card__prices {
@@ -153,9 +233,15 @@
   }
 
   .card__old-price {
+    min-height: 16px;
     color: $color-muted;
     font-size: 12px;
+    line-height: 16px;
     text-decoration: line-through;
+
+    &.is-empty {
+      visibility: hidden;
+    }
   }
 
   .card__price {
@@ -185,6 +271,7 @@
   }
 
   .card__cta {
+    margin-top: auto;
     @include button-reset;
     height: 40px;
     border-radius: $radius-sm;

@@ -42,6 +42,39 @@ export class UploadsController {
     if (!file) {
       throw new BadRequestException('Файл не передан. Ожидается поле «file»');
     }
+    if (!file.mimetype.startsWith('image/')) {
+      throw new BadRequestException('Здесь можно загрузить только изображение');
+    }
+    return {
+      url: `${this.config.uploadsPublicPrefix}/${file.filename}`,
+      filename: file.filename,
+      size: file.size,
+      mimetype: file.mimetype,
+    };
+  }
+
+  @Post('document')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiOperation({ summary: 'Загрузка документа (pdf/doc/docx, до 10 МБ)' })
+  uploadDocument(@UploadedFile() file?: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('Файл не передан. Ожидается поле «file»');
+    }
+    const allowed = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ];
+    if (!allowed.includes(file.mimetype)) {
+      throw new BadRequestException('Допустимы только pdf, doc и docx');
+    }
     return {
       url: `${this.config.uploadsPublicPrefix}/${file.filename}`,
       filename: file.filename,

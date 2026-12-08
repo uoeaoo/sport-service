@@ -23,6 +23,8 @@
   .card-skeleton {
     display: flex;
     flex-direction: column;
+    width: 100%;
+    height: 100%;
     min-width: 0;
     border: 1px solid $color-border;
     border-radius: $radius-md;
@@ -31,12 +33,13 @@
   }
 
   .card-skeleton__media {
-    aspect-ratio: 1 / 1.05;
+    aspect-ratio: 1 / 1;
     background: $color-bg-soft;
   }
 
   .card-skeleton__body {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 8px;
     min-height: 200px;

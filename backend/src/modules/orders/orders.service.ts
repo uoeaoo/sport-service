@@ -220,6 +220,14 @@ export class OrdersService {
           { session },
         );
 
+        await this.products.incrementPurchases(
+          orderItems.map((item) => ({
+            productId: item.product.toString(),
+            quantity: item.quantity,
+          })),
+          session,
+        );
+
         return created;
       });
     } finally {

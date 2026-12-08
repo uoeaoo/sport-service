@@ -1,6 +1,5 @@
 <script lang="ts">
-  import ProductCard from './ProductCard.svelte';
-  import ProductCardSkeleton from './ProductCardSkeleton.svelte';
+  import ProductCarousel from './ProductCarousel.svelte';
   import { catalogService } from '../../services/catalog.service';
   import type { CategoryNode, Product } from '../../api/types';
 
@@ -123,20 +122,14 @@
 
     {#if error}
       <p class="products__error">{error}</p>
-    {:else if loading && products.length === 0}
-      <div class="products__grid" aria-busy="true">
-        {#each Array(4) as _, index (index)}
-          <ProductCardSkeleton />
-        {/each}
-      </div>
-    {:else if products.length === 0}
+    {:else if products.length === 0 && !loading}
       <p class="products__empty">Товары появятся, как только их добавят в админке.</p>
     {:else}
-      <div class="products__grid" class:is-refreshing={refreshing} aria-busy={refreshing}>
-        {#each products as product (product.id)}
-          <ProductCard {product} />
-        {/each}
-      </div>
+      <ProductCarousel
+        {products}
+        loading={loading && products.length === 0}
+        skeletonCount={4}
+      />
     {/if}
   </div>
 </section>
@@ -232,9 +225,33 @@
     }
   }
 
-  @include below(600px) {
+  @include below(768px) {
     .products__grid {
-      grid-template-columns: 1fr;
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+
+      :global(.card),
+      :global(.card-skeleton) {
+        flex: 0 0 72%;
+        scroll-snap-align: start;
+      }
+    }
+  }
+
+  @include below(480px) {
+    .products__grid {
+      :global(.card),
+      :global(.card-skeleton) {
+        flex-basis: 82%;
+      }
     }
   }
 </style>

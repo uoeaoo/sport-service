@@ -44,6 +44,24 @@ export interface ProductResponse {
   loyaltyDiscountPercent: number | null;
   stock: number;
   status: string;
+  isNew: boolean;
+  isHit: boolean;
+  isSale: boolean;
+  sku: string | null;
+  views: number;
+  purchases: number;
+  includesWarrantyCard: boolean;
+  includesManual: boolean;
+  manualUrl: string | null;
+  attributes: { key: string; value: string }[];
+  variantAttributes: { key: string; values: string[] }[];
+  variantPrices: {
+    key: string;
+    value: string;
+    price: number;
+    priceMinor: number;
+  }[];
+  characteristics: { key: string; value: string }[];
   images: string[];
   categoryId: string | null;
   subcategoryId: string | null;
@@ -77,6 +95,33 @@ export function toProductResponse(doc: ProductDocument): ProductResponse {
     loyaltyDiscountPercent: doc.loyaltyDiscountPercent ?? null,
     stock: doc.stock,
     status: doc.status,
+    isNew: doc.isNew ?? false,
+    isHit: doc.isHit ?? false,
+    isSale: doc.isSale ?? false,
+    sku: doc.sku ?? null,
+    views: doc.views ?? 0,
+    purchases: doc.purchases ?? 0,
+    includesWarrantyCard: doc.includesWarrantyCard ?? false,
+    includesManual: doc.includesManual ?? false,
+    manualUrl: doc.manualUrl ?? null,
+    attributes: (doc.attributes ?? []).map((attribute) => ({
+      key: attribute.key,
+      value: attribute.value,
+    })),
+    variantAttributes: (doc.variantAttributes ?? []).map((attribute) => ({
+      key: attribute.key,
+      values: attribute.values ?? [],
+    })),
+    variantPrices: (doc.variantPrices ?? []).map((variant) => ({
+      key: variant.key,
+      value: variant.value,
+      price: fromMinor(variant.priceMinor),
+      priceMinor: variant.priceMinor,
+    })),
+    characteristics: (doc.characteristics ?? []).map((item) => ({
+      key: item.key,
+      value: item.value,
+    })),
     images: doc.images ?? [],
     categoryId,
     subcategoryId,

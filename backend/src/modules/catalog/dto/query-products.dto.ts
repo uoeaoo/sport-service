@@ -20,6 +20,7 @@ export const PRODUCT_SORTS = [
   'price_asc',
   'price_desc',
   'name',
+  'popular',
 ] as const;
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 
@@ -63,4 +64,12 @@ export class QueryProductsDto extends PaginationQueryDto {
   @IsOptional()
   @IsIn(PRODUCT_SORTS)
   sort?: ProductSort;
+
+  @ApiPropertyOptional({
+    description: 'JSON-фильтры по параметрам: {"frame_size":["M","L"]}',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  filters?: string;
 }

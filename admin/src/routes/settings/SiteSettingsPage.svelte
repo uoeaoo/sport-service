@@ -19,7 +19,6 @@
   const socialOptions = [
     { value: 'vk', label: 'ВКонтакте' },
     { value: 'telegram', label: 'Telegram' },
-    { value: 'whatsapp', label: 'WhatsApp' },
     { value: 'max', label: 'MAX' },
     { value: 'youtube', label: 'YouTube' },
     { value: 'avito', label: 'Avito' },

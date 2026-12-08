@@ -3,6 +3,10 @@
   import Header from './lib/components/common/Header.svelte';
   import Footer from './lib/components/common/Footer.svelte';
   import HomePage from './routes/HomePage.svelte';
+  import CatalogPage from './routes/CatalogPage.svelte';
+  import CategoryPage from './routes/CategoryPage.svelte';
+  import ProductPage from './routes/ProductPage.svelte';
+  import ComparePage from './routes/ComparePage.svelte';
   import StubPage from './routes/StubPage.svelte';
   import { initRouter, route } from './lib/router/router';
   import { siteService } from './lib/services/site.service';
@@ -29,22 +33,22 @@
 
   function resolve(path: string): Resolved {
     if (path === '/') return { component: HomePage, props: {} };
-    if (path === '/catalog') {
+    if (path === '/catalog') return { component: CatalogPage, props: {} };
+    if (path.startsWith('/catalog/')) {
       return {
-        component: StubPage,
-        props: { title: 'Каталог', description: 'Каталог с фильтрами появится на следующем этапе.' },
+        component: CategoryPage,
+        props: { slug: decodeURIComponent(path.replace('/catalog/', '')) },
       };
     }
     if (path.startsWith('/product/')) {
-      const slug = decodeURIComponent(path.replace('/product/', ''));
       return {
-        component: StubPage,
-        props: { title: 'Товар', description: `Карточка товара «${slug}» появится позже.` },
+        component: ProductPage,
+        props: { slug: decodeURIComponent(path.replace('/product/', '')) },
       };
     }
+    if (path === '/compare') return { component: ComparePage, props: {} };
     if (path === '/cart') return { component: StubPage, props: { title: 'Корзина' } };
     if (path === '/favorites') return { component: StubPage, props: { title: 'Избранное' } };
-    if (path === '/compare') return { component: StubPage, props: { title: 'Сравнение' } };
 
     return {
       component: StubPage,

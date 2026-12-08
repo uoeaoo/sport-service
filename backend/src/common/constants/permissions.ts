@@ -8,6 +8,7 @@ export const PERMISSIONS = {
   PRODUCTS_DELETE: 'products.delete',
   CATEGORIES_READ: 'categories.read',
   CATEGORIES_WRITE: 'categories.write',
+  CATEGORIES_ATTRIBUTES: 'categories.attributes',
   ORDERS_READ: 'orders.read',
   ORDERS_WRITE: 'orders.write',
   CUSTOMERS_READ: 'customers.read',
@@ -51,6 +52,10 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       {
         code: PERMISSIONS.CATEGORIES_WRITE,
         label: 'Создание и редактирование категорий',
+      },
+      {
+        code: PERMISSIONS.CATEGORIES_ATTRIBUTES,
+        label: 'Параметры и характеристики категорий',
       },
     ],
   },

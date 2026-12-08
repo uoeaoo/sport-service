@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-    import { catalogService } from '../../services/catalog.service';
+    import Images from '../images/Images.svelte';
+  import { catalogService } from '../../services/catalog.service';
   import type { CategoryNode, SiteSettings } from '../../api/types';
 
   interface Props {
@@ -18,7 +19,9 @@
   const emails = $derived(settings?.emails ?? []);
   const addresses = $derived(settings?.addresses ?? []);
   const schedule = $derived(settings?.schedule ?? []);
-  const socials = $derived(settings?.socials ?? []);
+  const socials = $derived(
+    (settings?.socials ?? []).filter((social) => social.icon !== 'whatsapp'),
+  );
 
   const socialLabels: Record<string, string> = {
     vk: 'ВКонтакте',
@@ -130,8 +133,9 @@
             target="_blank"
             rel="noopener noreferrer"
             aria-label={socialLabels[social.icon] ?? social.icon}
+            title={socialLabels[social.icon] ?? social.icon}
           >
-            {socialLabels[social.icon] ?? social.icon}
+            <Images name={social.icon} size={20} />
           </a>
         {/each}
       </div>
@@ -308,19 +312,15 @@
 
   .footer__social {
     @include flex-center;
-    min-width: 34px;
-    height: 34px;
-    padding: 0 10px;
+    width: 42px;
+    height: 42px;
     border-radius: $radius-sm;
     background: $color-white;
-    color: $color-muted;
-    font-size: 11px;
-    font-weight: 600;
-    @include transition(background-color, color);
+    @include transition(background-color, opacity);
 
     &:hover {
-      background: $color-primary;
-      color: $color-white;
+      background: $color-primary-soft;
+      opacity: 0.85;
     }
   }
 

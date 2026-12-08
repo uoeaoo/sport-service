@@ -40,6 +40,7 @@ export interface ProductPayload {
   isHit?: boolean;
   isSale?: boolean;
   attributes?: { key: string; value: string }[];
+  variantAttributes?: { key: string; values: string[] }[];
   variantPrices?: { key: string; value: string; price: number }[];
   characteristics?: { key: string; value: string }[];
 }

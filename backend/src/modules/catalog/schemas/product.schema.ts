@@ -15,6 +15,19 @@ export class ProductAttribute {
 const ProductAttributeSchema = SchemaFactory.createForClass(ProductAttribute);
 
 @Schema({ _id: false })
+export class ProductVariantAttribute {
+  @Prop({ type: String, required: true, trim: true })
+  key!: string;
+
+  @Prop({ type: [String], default: [] })
+  values!: string[];
+}
+
+const ProductVariantAttributeSchema = SchemaFactory.createForClass(
+  ProductVariantAttribute,
+);
+
+@Schema({ _id: false })
 export class ProductVariantPrice {
   @Prop({ type: String, required: true, trim: true })
   key!: string;
@@ -124,6 +137,10 @@ export class Product {
   /** Значения параметров категории: один вариант на параметр. */
   @Prop({ type: [ProductAttributeSchema], default: [] })
   attributes!: ProductAttribute[];
+
+  /** Параметры, которые у этого товара переключаются на витрине. */
+  @Prop({ type: [ProductVariantAttributeSchema], default: [] })
+  variantAttributes!: ProductVariantAttribute[];
 
   /** Фиксированная цена для значения параметра (цена в копейках). */
   @Prop({ type: [ProductVariantPriceSchema], default: [] })

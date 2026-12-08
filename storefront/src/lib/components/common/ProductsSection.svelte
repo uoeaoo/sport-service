@@ -1,6 +1,5 @@
 <script lang="ts">
-  import ProductCard from './ProductCard.svelte';
-  import ProductCardSkeleton from './ProductCardSkeleton.svelte';
+  import ProductCarousel from './ProductCarousel.svelte';
   import { catalogService } from '../../services/catalog.service';
   import type { CategoryNode, Product } from '../../api/types';
 
@@ -123,20 +122,14 @@
 
     {#if error}
       <p class="products__error">{error}</p>
-    {:else if loading && products.length === 0}
-      <div class="products__grid" aria-busy="true">
-        {#each Array(4) as _, index (index)}
-          <ProductCardSkeleton />
-        {/each}
-      </div>
-    {:else if products.length === 0}
+    {:else if products.length === 0 && !loading}
       <p class="products__empty">Товары появятся, как только их добавят в админке.</p>
     {:else}
-      <div class="products__grid" class:is-refreshing={refreshing} aria-busy={refreshing}>
-        {#each products as product (product.id)}
-          <ProductCard {product} />
-        {/each}
-      </div>
+      <ProductCarousel
+        {products}
+        loading={loading && products.length === 0}
+        skeletonCount={4}
+      />
     {/if}
   </div>
 </section>

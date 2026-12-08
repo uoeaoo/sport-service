@@ -96,6 +96,7 @@ export interface Product {
   views: number
   purchases: number
   attributes: { key: string; value: string }[]
+  variantAttributes: { key: string; values: string[] }[]
   variantPrices: { key: string; value: string; price: number; priceMinor: number }[]
   characteristics: { key: string; value: string }[]
   images: string[]

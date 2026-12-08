@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import Images from '../lib/components/images/Images.svelte';
   import Skeleton from '../lib/components/base/Skeleton.svelte';
-  import ProductGrid from '../lib/components/common/ProductGrid.svelte';
+  import ProductCarousel from '../lib/components/common/ProductCarousel.svelte';
   import { catalogService } from '../lib/services/catalog.service';
   import { cartActions } from '../lib/stores/cart.store';
   import { compare, compareActions } from '../lib/stores/compare.store';
@@ -19,9 +19,20 @@
   let error = $state<string | null>(null);
   let selected = $state<Record<string, string>>({});
   let activeImage = $state(0);
+  let groupIndex = $state(0);
 
   const category = $derived(categories.find((item) => item.id === product?.categoryId) ?? null);
   const priceAttribute = $derived(category?.attributes.find((attribute) => attribute.affectsPrice) ?? null);
+  const variantGroups = $derived(
+    (product?.variantAttributes ?? []).map((variant) => ({
+      key: variant.key,
+      label: category?.attributes.find((attribute) => attribute.key === variant.key)?.label ?? variant.key,
+      values: variant.values,
+    })),
+  );
+  const visibleGroups = $derived(
+    variantGroups.length > 2 ? [variantGroups[Math.min(groupIndex, variantGroups.length - 1)]] : variantGroups,
+  );
   const price = $derived.by(() => {
     if (!product) return 0;
     if (priceAttribute) {
@@ -45,12 +56,10 @@
       ]);
       product = productData;
       categories = categoryList;
-      const attrs = categoryList.find((item) => item.id === productData.categoryId)?.attributes ?? [];
       selected = Object.fromEntries(
-        productData.attributes.map((item) => [item.key, item.value]),
+        productData.variantAttributes.map((variant) => [variant.key, variant.values[0] ?? '']),
       );
-      const firstRequired = attrs.find((attribute) => attribute.isMain);
-      if (firstRequired && !selected[firstRequired.key]) selected[firstRequired.key] = firstRequired.values[0] ?? '';
+      groupIndex = 0;
 
       document.title = `${productData.name} — Спорт Сервис`;
 
@@ -150,18 +159,45 @@
             <span class="price__value">{price.toLocaleString('ru-RU')} ₽</span>
           </div>
 
-          {#if category && category.attributes.some((attribute) => attribute.isMain)}
+          {#if variantGroups.length > 0}
             <div class="options">
-              {#each category.attributes.filter((attribute) => attribute.isMain) as attribute (attribute.key)}
+              <div class="options__head">
+                <span class="options__title">Выберите параметры</span>
+                {#if variantGroups.length > 2}
+                  <div class="options__nav">
+                    <button
+                      class="options__arrow"
+                      type="button"
+                      aria-label="Предыдущий параметр"
+                      disabled={groupIndex === 0}
+                      onclick={() => (groupIndex -= 1)}
+                    >
+                      <Images name="arrow-left" size={14} />
+                    </button>
+                    <span>{groupIndex + 1} / {variantGroups.length}</span>
+                    <button
+                      class="options__arrow"
+                      type="button"
+                      aria-label="Следующий параметр"
+                      disabled={groupIndex >= variantGroups.length - 1}
+                      onclick={() => (groupIndex += 1)}
+                    >
+                      <Images name="arrow-right" size={14} />
+                    </button>
+                  </div>
+                {/if}
+              </div>
+
+              {#each visibleGroups as group (group.key)}
                 <div class="option">
-                  <span class="option__label">{attribute.label}:</span>
+                  <span class="option__label">{group.label}:</span>
                   <div class="option__values">
-                    {#each attribute.values as value (value)}
+                    {#each group.values as value (value)}
                       <button
                         class="option__value"
-                        class:is-active={selected[attribute.key] === value}
+                        class:is-active={selected[group.key] === value}
                         type="button"
-                        onclick={() => (selected = { ...selected, [attribute.key]: value })}
+                        onclick={() => (selected = { ...selected, [group.key]: value })}
                       >
                         {value}
                       </button>
@@ -206,14 +242,14 @@
       {#if similar.length > 0}
         <section class="section">
           <h2 class="section__title">Похожие товары</h2>
-          <ProductGrid products={similar} columns={4} />
+          <ProductCarousel products={similar} skeletonCount={4} />
         </section>
       {/if}
 
       {#if popular.length > 0}
         <section class="section">
           <h2 class="section__title">Популярные товары</h2>
-          <ProductGrid products={popular} columns={4} />
+          <ProductCarousel products={popular} skeletonCount={4} />
         </section>
       {/if}
     {/if}
@@ -246,11 +282,17 @@
   .price { display: flex; align-items: baseline; gap: 12px; }
   .price__old { color: $color-muted; font-size: 14px; text-decoration: line-through; }
   .price__value { font-size: clamp(26px, 2.8vw, 36px); font-weight: 600; }
-  .options { display: flex; flex-direction: column; gap: $space-sm; padding-top: $space-sm; border-top: 1px solid $color-border; }
-  .option { display: flex; flex-direction: column; gap: 6px; }
+  .options { display: flex; flex-direction: column; gap: $space-sm; padding-top: $space-md; border-top: 1px solid $color-border; }
+  .options__head { display: flex; align-items: center; justify-content: space-between; gap: $space-md; }
+  .options__title { font-size: 14px; font-weight: 600; }
+  .options__nav { display: flex; align-items: center; gap: 8px; color: $color-muted; font-size: 12px; }
+  .options__arrow { @include button-reset; @include flex-center; width: 28px; height: 28px; border: 1px solid $color-border; border-radius: 50%; }
+  .options__arrow:hover:not(:disabled) { border-color: $color-primary; color: $color-primary; }
+  .options__arrow:disabled { opacity: 0.35; cursor: default; }
+  .option { display: flex; flex-direction: column; gap: 8px; }
   .option__label { font-size: 14px; font-weight: 600; }
-  .option__values { display: flex; flex-wrap: wrap; gap: 6px; }
-  .option__value { @include button-reset; min-width: 48px; height: 38px; padding: 0 12px; border: 1px solid $color-border; border-radius: $radius-sm; font-size: 13px; }
+  .option__values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .option__value { @include button-reset; min-height: 56px; padding: 8px 14px; border: 1px solid $color-border; border-radius: $radius-sm; font-size: 15px; text-align: center; }
   .option__value:hover { border-color: $color-primary; }
   .option__value.is-active { border-color: $color-primary; background: $color-primary; color: #fff; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -259,7 +301,8 @@
   .button--primary:hover { background: $color-primary-dark; }
   .button--primary:disabled { opacity: 0.5; cursor: default; }
   .button--ghost { border: 1px solid $color-border; }
-  .button--ghost:hover, .button--ghost.is-active { border-color: $color-primary; color: $color-primary; }
+  .button--ghost:hover { border-color: $color-primary; color: $color-primary; }
+  .button--ghost.is-active { border-color: $color-primary; background: $color-primary; color: #fff; }
   .stock { color: $color-green; font-size: 13px; font-weight: 600; }
   .details { display: grid; grid-template-columns: 1fr 1fr; gap: $space-xl; margin-top: $space-2xl; padding-top: $space-xl; border-top: 1px solid $color-border; }
   .details__block { display: flex; flex-direction: column; gap: $space-sm; }

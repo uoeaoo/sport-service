@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Skeleton from '../lib/components/base/Skeleton.svelte';
-  import ProductGrid from '../lib/components/common/ProductGrid.svelte';
+  import ProductCarousel from '../lib/components/common/ProductCarousel.svelte';
   import { catalogService } from '../lib/services/catalog.service';
   import type { CategoryNode, Product } from '../lib/api/types';
 
@@ -75,7 +75,7 @@
         <h2 class="popular__title">Популярные товары</h2>
         <a class="popular__all" href={categories[0] ? `/catalog/${categories[0].slug}` : '/catalog'}>Смотреть все →</a>
       </div>
-      <ProductGrid products={popular} {loading} skeletonCount={4} columns={4} />
+      <ProductCarousel products={popular} {loading} skeletonCount={4} />
       {#if !loading && popular.length === 0}
         <p class="empty">Товары появятся, когда их добавят в админке.</p>
       {/if}

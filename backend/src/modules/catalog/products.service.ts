@@ -93,7 +93,14 @@ export class ProductsService {
             .slice(0, 50);
           if (values.length === 0) continue;
           conditions.push({
-            attributes: { $elemMatch: { key, value: { $in: values } } },
+            $or: [
+              { attributes: { $elemMatch: { key, value: { $in: values } } } },
+              {
+                variantAttributes: {
+                  $elemMatch: { key, values: { $in: values } },
+                },
+              },
+            ],
           });
         }
         if (conditions.length > 0) filter.$and = conditions;
@@ -163,6 +170,7 @@ export class ProductsService {
   private assertCatalogFields(
     dto: {
       attributes?: { key: string; value: string }[];
+      variantAttributes?: { key: string; values: string[] }[];
       variantPrices?: { key: string; value: string; price: number }[];
       characteristics?: { key: string; value: string }[];
     },
@@ -198,6 +206,37 @@ export class ProductsService {
       seen.add(attribute.key);
     }
 
+    const variantMap = new Map<string, string[]>();
+    for (const variant of dto.variantAttributes ?? []) {
+      const definition = definitions.get(variant.key);
+      if (!definition) {
+        throw new BadRequestException(
+          `Параметр «${variant.key}» не настроен для этой категории`,
+        );
+      }
+      const values = [
+        ...new Set(variant.values.map((value) => value.trim()).filter(Boolean)),
+      ];
+      if (values.length === 0) {
+        throw new BadRequestException(
+          `У вариативного параметра «${definition.key}» нет значений`,
+        );
+      }
+      for (const value of values) {
+        if (!definition.values.includes(value)) {
+          throw new BadRequestException(
+            `Значение «${value}» недопустимо для параметра «${definition.key}»`,
+          );
+        }
+      }
+      if (seen.has(variant.key)) {
+        throw new BadRequestException(
+          `Параметр «${definition.key}» одновременно обычный и вариативный`,
+        );
+      }
+      variantMap.set(variant.key, values);
+    }
+
     const priceDefinition = (category.attributes ?? []).find(
       (attribute) => attribute.affectsPrice,
     );
@@ -211,6 +250,12 @@ export class ProductsService {
       if (!priceDefinition.values.includes(variant.value)) {
         throw new BadRequestException(
           `Значение «${variant.value}» недопустимо для параметра «${variant.key}»`,
+        );
+      }
+      const allowed = variantMap.get(variant.key);
+      if (allowed && !allowed.includes(variant.value)) {
+        throw new BadRequestException(
+          `Для параметра «${variant.key}» значение «${variant.value}» не выбрано у товара`,
         );
       }
       const variantKey = `${variant.key}:${variant.value}`;
@@ -269,13 +314,26 @@ export class ProductsService {
         .filter((attribute) => attribute.isMain)
         .map((attribute) => attribute.key),
     );
-    const conditions = (product.attributes ?? [])
-      .filter((attribute) => mainKeys.has(attribute.key))
-      .map((attribute) => ({
-        attributes: {
-          $elemMatch: { key: attribute.key, value: attribute.value },
-        },
-      }));
+    const conditions: FilterQuery<ProductDocument>[] = [];
+    for (const key of mainKeys) {
+      const values = [
+        ...(product.attributes ?? [])
+          .filter((attribute) => attribute.key === key)
+          .map((attribute) => attribute.value),
+        ...(product.variantAttributes ?? [])
+          .filter((attribute) => attribute.key === key)
+          .flatMap((attribute) => attribute.values ?? []),
+      ];
+      if (values.length === 0) continue;
+      conditions.push({
+        $or: [
+          { attributes: { $elemMatch: { key, value: { $in: values } } } },
+          {
+            variantAttributes: { $elemMatch: { key, values: { $in: values } } },
+          },
+        ],
+      });
+    }
 
     if (conditions.length === 0) return [];
 
@@ -358,6 +416,7 @@ export class ProductsService {
       isSale: dto.isSale ?? false,
       sku: dto.sku?.trim() || undefined,
       attributes: dto.attributes ?? [],
+      variantAttributes: dto.variantAttributes ?? [],
       variantPrices: (dto.variantPrices ?? []).map((variant) => ({
         key: variant.key,
         value: variant.value,
@@ -410,6 +469,16 @@ export class ProductsService {
     if (dto.isSale !== undefined) update.isSale = dto.isSale;
     if (dto.sku !== undefined) update.sku = dto.sku.trim() || undefined;
     if (dto.attributes !== undefined) update.attributes = dto.attributes;
+    if (dto.variantAttributes !== undefined) {
+      update.variantAttributes = dto.variantAttributes.map((attribute) => ({
+        key: attribute.key,
+        values: [
+          ...new Set(
+            attribute.values.map((value) => value.trim()).filter(Boolean),
+          ),
+        ],
+      }));
+    }
     if (dto.variantPrices !== undefined) {
       update.variantPrices = dto.variantPrices.map((variant) => ({
         key: variant.key,
@@ -431,10 +500,9 @@ export class ProductsService {
       update.subcategory = pair.subcategory._id;
 
       // Параметры привязаны к категории: при смене категории их нужно заполнить заново.
-      if (dto.attributes === undefined) {
-        update.attributes = [];
-        update.variantPrices = [];
-      }
+      if (dto.attributes === undefined) update.attributes = [];
+      if (dto.variantAttributes === undefined) update.variantAttributes = [];
+      update.variantPrices = [];
     }
 
     this.assertCatalogFields(

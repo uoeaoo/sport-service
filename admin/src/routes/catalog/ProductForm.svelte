@@ -40,6 +40,11 @@
   let attributeValues = $state<Record<string, string>>(
     Object.fromEntries((product?.attributes ?? []).map((item) => [item.key, item.value])),
   );
+  let variantValues = $state<Record<string, string[]>>(
+    Object.fromEntries(
+      (product?.variantAttributes ?? []).map((item) => [item.key, [...item.values]]),
+    ),
+  );
   let variantPrices = $state<Record<string, string>>(
     Object.fromEntries(
       (product?.variantPrices ?? []).map((item) => [`${item.key}:${item.value}`, String(item.price)]),
@@ -153,13 +158,18 @@
         isSale,
         sku: sku.trim() || undefined,
         attributes: categoryAttributes
-          .filter((attribute) => attributeValues[attribute.key])
+          .filter(
+            (attribute) => !variantValues[attribute.key] && attributeValues[attribute.key],
+          )
           .map((attribute) => ({
             key: attribute.key,
             value: attributeValues[attribute.key],
           })),
+        variantAttributes: Object.entries(variantValues)
+          .filter(([, values]) => values.length > 0)
+          .map(([key, values]) => ({ key, values })),
         variantPrices: priceAttribute
-          ? priceAttribute.values
+          ? (variantValues[priceAttribute.key] ?? [])
               .map((value) => ({
                 key: priceAttribute.key,
                 value,
@@ -236,25 +246,73 @@
     {#if categoryAttributes.length > 0}
       <section class="attributes">
         <span class="attributes__title">Параметры категории</span>
-        <div class="grid">
-          {#each categoryAttributes as attribute (attribute.key)}
-            <Select
-              label={`${attribute.label}${attribute.isMain ? ' *' : ''}`}
-              value={attributeValues[attribute.key] ?? ''}
-              options={attribute.values.map((value) => ({ value, label: value }))}
-              placeholder="Не выбрано"
-              onchange={(value) => (attributeValues = { ...attributeValues, [attribute.key]: value })}
-            />
-          {/each}
-        </div>
+        <p class="attributes__hint">
+          Отметьте параметры, которые у этого товара переключаются на витрине, и выберите его значения.
+        </p>
 
-        {#if priceAttribute}
+        {#each categoryAttributes as attribute (attribute.key)}
+          <div class="param">
+            <label class="param__toggle">
+              <input
+                type="checkbox"
+                checked={Boolean(variantValues[attribute.key])}
+                onchange={(event) => {
+                  if (event.currentTarget.checked) {
+                    variantValues = { ...variantValues, [attribute.key]: [...attribute.values] };
+                  } else {
+                    const next = { ...variantValues };
+                    delete next[attribute.key];
+                    variantValues = next;
+                  }
+                }}
+              />
+              <span class="param__label">
+                {attribute.label}
+                {#if attribute.isMain}<span class="param__main">основной</span>{/if}
+              </span>
+            </label>
+
+            {#if variantValues[attribute.key]}
+              <div class="param__values">
+                {#each attribute.values as value (value)}
+                  <label class="param__check">
+                    <input
+                      type="checkbox"
+                      checked={(variantValues[attribute.key] ?? []).includes(value)}
+                      onchange={(event) => {
+                        const values = variantValues[attribute.key] ?? [];
+                        variantValues = {
+                          ...variantValues,
+                          [attribute.key]: event.currentTarget.checked
+                            ? [...values, value]
+                            : values.filter((item) => item !== value),
+                        };
+                      }}
+                    />
+                    {value}
+                  </label>
+                {/each}
+              </div>
+            {:else}
+              <Select
+                label="Значение для фильтров"
+                value={attributeValues[attribute.key] ?? ''}
+                options={attribute.values.map((value) => ({ value, label: value }))}
+                placeholder="Не выбрано"
+                onchange={(value) =>
+                  (attributeValues = { ...attributeValues, [attribute.key]: value })}
+              />
+            {/if}
+          </div>
+        {/each}
+
+        {#if priceAttribute && (variantValues[priceAttribute.key] ?? []).length > 0}
           <div class="variants">
             <span class="variants__title">
               Цена по параметру «{priceAttribute.label}», ₽
             </span>
             <div class="grid grid--3">
-              {#each priceAttribute.values as value (value)}
+              {#each variantValues[priceAttribute.key] as value (value)}
                 <Input
                   label={value}
                   type="number"
@@ -264,7 +322,7 @@
               {/each}
             </div>
             <p class="variants__hint">
-              Пусто — используется базовая цена. Значения не суммируются, цена берётся из выбранного варианта.
+              Пусто — используется базовая цена. Цена берётся из выбранного варианта, без суммирования.
             </p>
           </div>
         {/if}
@@ -402,6 +460,62 @@
   .characteristics__title {
     font-size: 13px;
     font-weight: 650;
+  }
+
+  .attributes__hint {
+    color: $color-text-muted;
+    font-size: 12px;
+  }
+
+  .param {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    padding: $space-sm;
+    border: 1px dashed $color-border;
+    border-radius: $radius-md;
+  }
+
+  .param__toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    input {
+      width: 16px;
+      height: 16px;
+      accent-color: $color-brand;
+    }
+  }
+
+  .param__main {
+    margin-left: 6px;
+    color: $color-text-muted;
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  .param__values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-md;
+  }
+
+  .param__check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    cursor: pointer;
+
+    input {
+      width: 15px;
+      height: 15px;
+      accent-color: $color-brand;
+    }
   }
 
   .variants {

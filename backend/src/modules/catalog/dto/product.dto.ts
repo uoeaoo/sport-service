@@ -36,6 +36,20 @@ export class ProductAttributeDto {
   value!: string;
 }
 
+export class ProductVariantAttributeDto {
+  @ApiProperty({ example: 'razmer_ramy' })
+  @IsString()
+  @MaxLength(64)
+  key!: string;
+
+  @ApiProperty({ example: ['S', 'M'] })
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  @MaxLength(120, { each: true })
+  values!: string[];
+}
+
 export class ProductVariantPriceDto {
   @ApiProperty({ example: 'frame_size' })
   @IsString()
@@ -159,6 +173,14 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => ProductAttributeDto)
   attributes?: ProductAttributeDto[];
+
+  @ApiPropertyOptional({ type: [ProductVariantAttributeDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => ProductVariantAttributeDto)
+  variantAttributes?: ProductVariantAttributeDto[];
 
   @ApiPropertyOptional({ type: [ProductVariantPriceDto] })
   @IsOptional()

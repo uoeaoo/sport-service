@@ -51,6 +51,7 @@ export interface ProductResponse {
   views: number;
   purchases: number;
   attributes: { key: string; value: string }[];
+  variantAttributes: { key: string; values: string[] }[];
   variantPrices: {
     key: string;
     value: string;
@@ -100,6 +101,10 @@ export function toProductResponse(doc: ProductDocument): ProductResponse {
     attributes: (doc.attributes ?? []).map((attribute) => ({
       key: attribute.key,
       value: attribute.value,
+    })),
+    variantAttributes: (doc.variantAttributes ?? []).map((attribute) => ({
+      key: attribute.key,
+      values: attribute.values ?? [],
     })),
     variantPrices: (doc.variantPrices ?? []).map((variant) => ({
       key: variant.key,

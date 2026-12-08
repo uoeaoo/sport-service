@@ -20,6 +20,7 @@
   let selected = $state<Record<string, string>>({});
   let activeImage = $state(0);
   let groupIndex = $state(0);
+  let shared = $state(false);
 
   const category = $derived(categories.find((item) => item.id === product?.categoryId) ?? null);
   const priceAttribute = $derived(category?.attributes.find((attribute) => attribute.affectsPrice) ?? null);
@@ -95,6 +96,21 @@
     });
   }
 
+  async function shareProduct(): Promise<void> {
+    if (!product) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, url: window.location.href });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        shared = true;
+        window.setTimeout(() => (shared = false), 2000);
+      }
+    } catch {
+      // пользователь закрыл системное окно — ничего не делаем
+    }
+  }
+
   function toggleCompare(): void {
     if (!product?.categoryId) return;
     compareActions.toggle({ id: product.id, categoryId: product.categoryId, name: product.name });
@@ -120,6 +136,11 @@
       <div class="product">
         <div class="gallery">
           <div class="gallery__main">
+            <div class="gallery__badges">
+              {#if product.isSale || (product.discountPercent ?? 0) > 0}<span class="badge badge--sale">{product.discountPercent ? `−${product.discountPercent}%` : 'Распродажа'}</span>{/if}
+              {#if product.isHit}<span class="badge badge--hit">Хит</span>{/if}
+              {#if product.isNew}<span class="badge badge--new">Новинка</span>{/if}
+            </div>
             {#if product.images[activeImage]}
               <img src={product.images[activeImage]} alt={product.name} />
             {:else}
@@ -138,12 +159,6 @@
         </div>
 
         <div class="info">
-          <div class="badges">
-            {#if product.isSale || (product.discountPercent ?? 0) > 0}<span class="badge badge--sale">{product.discountPercent ? `−${product.discountPercent}%` : 'Распродажа'}</span>{/if}
-            {#if product.isHit}<span class="badge badge--hit">Хит</span>{/if}
-            {#if product.isNew}<span class="badge badge--new">Новинка</span>{/if}
-          </div>
-
           <h1 class="info__title">{product.name}</h1>
 
           <div class="meta">
@@ -152,41 +167,59 @@
             {#if product.sku}<span>Артикул: {product.sku}</span>{/if}
           </div>
 
-          <div class="price">
-            {#if (product.discountPercent ?? 0) > 0 && !priceAttribute}
-              <span class="price__old">{product.price.toLocaleString('ru-RU')} ₽</span>
+          <div class="quick">
+            {#if product.stock > 0}
+              <span class="stock"><span class="stock__dot"></span>В наличии</span>
             {/if}
-            <span class="price__value">{price.toLocaleString('ru-RU')} ₽</span>
+            <button class="quick__link" class:is-active={inCompare} type="button" onclick={toggleCompare}>
+              <Images name="compare" size={18} />
+              {inCompare ? 'В сравнении' : 'Сравнить'}
+            </button>
+            <button class="quick__link" type="button" onclick={shareProduct}>
+              <Images name="share" size={18} />
+              {shared ? 'Ссылка скопирована' : 'Поделиться'}
+            </button>
+          </div>
+
+          <div class="price-row">
+            <div class="price">
+              {#if product.price !== price}
+                <span class="price__old">{product.price.toLocaleString('ru-RU')} ₽</span>
+              {/if}
+              <span class="price__value">{price.toLocaleString('ru-RU')} ₽</span>
+            </div>
+
+            <div class="installment">
+              <span class="installment__label">Рассрочка:</span>
+              <span>{Math.round(price / 24).toLocaleString('ru-RU')} ₽ в месяц / 24 месяца</span>
+            </div>
           </div>
 
           {#if variantGroups.length > 0}
             <div class="options">
-              <div class="options__head">
-                <span class="options__title">Выберите параметры</span>
-                {#if variantGroups.length > 2}
-                  <div class="options__nav">
-                    <button
-                      class="options__arrow"
-                      type="button"
-                      aria-label="Предыдущий параметр"
-                      disabled={groupIndex === 0}
-                      onclick={() => (groupIndex -= 1)}
-                    >
-                      <Images name="arrow-left" size={14} />
-                    </button>
-                    <span>{groupIndex + 1} / {variantGroups.length}</span>
-                    <button
-                      class="options__arrow"
-                      type="button"
-                      aria-label="Следующий параметр"
-                      disabled={groupIndex >= variantGroups.length - 1}
-                      onclick={() => (groupIndex += 1)}
-                    >
-                      <Images name="arrow-right" size={14} />
-                    </button>
-                  </div>
-                {/if}
-              </div>
+              {#if variantGroups.length > 2}
+                <div class="options__nav">
+                  <button
+                    class="options__arrow"
+                    type="button"
+                    aria-label="Предыдущий параметр"
+                    disabled={groupIndex === 0}
+                    onclick={() => (groupIndex -= 1)}
+                  >
+                    <Images name="arrow-left" size={14} />
+                  </button>
+                  <span>{groupIndex + 1} / {variantGroups.length}</span>
+                  <button
+                    class="options__arrow"
+                    type="button"
+                    aria-label="Следующий параметр"
+                    disabled={groupIndex >= variantGroups.length - 1}
+                    onclick={() => (groupIndex += 1)}
+                  >
+                    <Images name="arrow-right" size={14} />
+                  </button>
+                </div>
+              {/if}
 
               {#each visibleGroups as group (group.key)}
                 <div class="option">
@@ -212,13 +245,7 @@
             <button class="button button--primary" type="button" disabled={product.stock === 0} onclick={addToCart}>
               {product.stock > 0 ? 'В корзину' : 'Нет в наличии'}
             </button>
-            <button class="button button--ghost" class:is-active={inCompare} type="button" onclick={toggleCompare}>
-              <Images name="compare" size={18} />
-              {inCompare ? 'В сравнении' : 'Сравнить'}
-            </button>
           </div>
-
-          {#if product.stock > 0}<span class="stock">В наличии</span>{/if}
         </div>
       </div>
 
@@ -264,46 +291,49 @@
   .skeleton-info { display: flex; flex-direction: column; gap: $space-md; }
   .product { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
   .gallery { display: flex; flex-direction: column; gap: $space-sm; }
-  .gallery__main { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border: 1px solid $color-border; border-radius: 12px; background: $color-white; overflow: hidden; }
-  .gallery__main img { width: 100%; height: 100%; object-fit: cover; }
+  .gallery__main { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border: 1px solid $color-border; border-radius: 12px; background: $color-bg-soft; overflow: hidden; }
+  .gallery__main img { width: 100%; height: 100%; object-fit: contain; background: $color-white; }
+  .gallery__badges { position: absolute; top: 16px; left: 16px; z-index: 2; display: flex; gap: 6px; }
   .gallery__empty { color: $color-muted; }
   .gallery__thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
   .gallery__thumb { @include button-reset; width: 74px; height: 74px; border: 1px solid $color-border; border-radius: $radius-sm; overflow: hidden; }
   .gallery__thumb.is-active { border-color: $color-primary; }
   .gallery__thumb img { width: 100%; height: 100%; object-fit: cover; }
   .info { display: flex; flex-direction: column; gap: $space-md; }
-  .badges { display: flex; gap: 6px; }
-  .badge { height: 24px; padding: 0 10px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 24px; }
+  .badge { height: 26px; padding: 0 12px; border-radius: 4px; font-size: 13px; font-weight: 600; line-height: 26px; }
   .badge--new { background: $color-green; color: #fff; }
   .badge--hit { background: $color-primary; color: #fff; }
   .badge--sale { background: $color-salmon; color: #fff; }
-  .info__title { font-size: clamp(24px, 2.6vw, 35px); font-weight: 600; line-height: 1.15; }
-  .meta { display: flex; flex-wrap: wrap; gap: $space-md; color: $color-muted; font-size: 12px; }
-  .price { display: flex; align-items: baseline; gap: 12px; }
+  .info__title { font-size: clamp(26px, 2.8vw, 38px); font-weight: 600; line-height: 1.1; text-transform: uppercase; }
+  .meta { display: flex; flex-wrap: wrap; gap: $space-md; color: $color-muted; font-size: 13px; }
+  .quick { display: flex; flex-wrap: wrap; align-items: center; gap: $space-lg; }
+  .quick__link { @include button-reset; display: inline-flex; align-items: center; gap: 6px; color: $color-muted; font-size: 14px; }
+  .quick__link:hover, .quick__link.is-active { color: $color-primary; }
+  .stock { display: inline-flex; align-items: center; gap: 6px; color: $color-text; font-size: 14px; }
+  .stock__dot { width: 8px; height: 8px; border-radius: 50%; background: $color-green; }
+  .price-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: $space-md; padding-top: $space-sm; }
+  .price { display: flex; flex-direction: column; gap: 2px; }
   .price__old { color: $color-muted; font-size: 14px; text-decoration: line-through; }
-  .price__value { font-size: clamp(26px, 2.8vw, 36px); font-weight: 600; }
-  .options { display: flex; flex-direction: column; gap: $space-sm; padding-top: $space-md; border-top: 1px solid $color-border; }
-  .options__head { display: flex; align-items: center; justify-content: space-between; gap: $space-md; }
-  .options__title { font-size: 14px; font-weight: 600; }
-  .options__nav { display: flex; align-items: center; gap: 8px; color: $color-muted; font-size: 12px; }
+  .price__value { font-size: clamp(30px, 3vw, 40px); font-weight: 600; line-height: 1; }
+  .installment { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid $color-border; border-radius: $radius-sm; background: $color-bg-soft; font-size: 12px; }
+  .installment__label { color: $color-muted; }
+  .options { display: flex; flex-direction: column; gap: $space-md; padding-top: $space-sm; }
+  .options__nav { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: $color-muted; font-size: 12px; }
   .options__arrow { @include button-reset; @include flex-center; width: 28px; height: 28px; border: 1px solid $color-border; border-radius: 50%; }
   .options__arrow:hover:not(:disabled) { border-color: $color-primary; color: $color-primary; }
   .options__arrow:disabled { opacity: 0.35; cursor: default; }
   .option { display: flex; flex-direction: column; gap: 8px; }
-  .option__label { font-size: 14px; font-weight: 600; }
-  .option__values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .option__value { @include button-reset; min-height: 56px; padding: 8px 14px; border: 1px solid $color-border; border-radius: $radius-sm; font-size: 15px; text-align: center; }
-  .option__value:hover { border-color: $color-primary; }
-  .option__value.is-active { border-color: $color-primary; background: $color-primary; color: #fff; }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .option__label { font-size: 16px; font-weight: 400; }
+  .option__values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .option__value { @include button-reset; min-height: clamp(64px, 7vw, 86px); padding: 10px 16px; border: 1px solid $color-primary; border-radius: 6px; background: $color-white; font-size: clamp(15px, 1.4vw, 18px); text-align: center; }
+  .option__value:hover { background: $color-primary-soft; }
+  .option__value.is-active { border-width: 2px; box-shadow: inset 0 0 0 1px $color-primary; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: $space-sm; }
+  .actions .button--primary { width: 100%; }
   .button { @include button-reset; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: $radius-sm; font-size: 14px; }
   .button--primary { background: $color-primary; color: #fff; }
   .button--primary:hover { background: $color-primary-dark; }
   .button--primary:disabled { opacity: 0.5; cursor: default; }
-  .button--ghost { border: 1px solid $color-border; }
-  .button--ghost:hover { border-color: $color-primary; color: $color-primary; }
-  .button--ghost.is-active { border-color: $color-primary; background: $color-primary; color: #fff; }
-  .stock { color: $color-green; font-size: 13px; font-weight: 600; }
   .details { display: grid; grid-template-columns: 1fr 1fr; gap: $space-xl; margin-top: $space-2xl; padding-top: $space-xl; border-top: 1px solid $color-border; }
   .details__block { display: flex; flex-direction: column; gap: $space-sm; }
   .details__block h2 { font-size: 18px; font-weight: 600; }

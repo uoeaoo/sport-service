@@ -11,7 +11,21 @@
 
   let { product }: Props = $props();
 
-  const image = $derived(product.images?.[0] ?? '');
+  let activeImage = $state(0);
+  let hoverTimer: number | undefined;
+  const image = $derived(product.images?.[activeImage] ?? '');
+
+  function startHover(): void {
+    if (product.images.length < 2) return;
+    hoverTimer = window.setInterval(() => {
+      activeImage = (activeImage + 1) % product.images.length;
+    }, 900);
+  }
+
+  function stopHover(): void {
+    window.clearInterval(hoverTimer);
+    activeImage = 0;
+  }
   const hasDiscount = $derived((product.discountPercent ?? 0) > 0);
   const available = $derived(product.stock > 0);
   const inCompare = $derived($compare.items.some((item) => item.id === product.id));
@@ -48,7 +62,7 @@
   }
 </script>
 
-<article class="card">
+<article class="card" onmouseenter={startHover} onmouseleave={stopHover}>
   <div class="card__media">
     {#if badge}
       <Badge tone={badge.tone}>{badge.text}</Badge>
@@ -81,9 +95,9 @@
     {/if}
 
     <div class="card__prices">
-      {#if hasDiscount}
-        <span class="card__old-price">{product.price.toLocaleString('ru-RU')} ₽</span>
-      {/if}
+      <span class="card__old-price" class:is-empty={!hasDiscount}>
+        {hasDiscount ? `${product.price.toLocaleString('ru-RU')} ₽` : ''}
+      </span>
       <span class="card__price">{product.finalPrice.toLocaleString('ru-RU')} ₽</span>
     </div>
 
@@ -206,9 +220,15 @@
   }
 
   .card__old-price {
+    min-height: 16px;
     color: $color-muted;
     font-size: 12px;
+    line-height: 16px;
     text-decoration: line-through;
+
+    &.is-empty {
+      visibility: hidden;
+    }
   }
 
   .card__price {

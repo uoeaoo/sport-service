@@ -271,9 +271,9 @@
 
           <div class="price-row">
             <div class="price">
-              {#if product.price !== price}
-                <span class="price__old">{product.price.toLocaleString('ru-RU')} ₽</span>
-              {/if}
+              <span class="price__old" class:is-empty={product.price === price}>
+                {product.price !== price ? `${product.price.toLocaleString('ru-RU')} ₽` : ''}
+              </span>
               <span class="price__value">{price.toLocaleString('ru-RU')} ₽</span>
             </div>
 
@@ -376,6 +376,29 @@
               </p>
 
               <aside class="about__aside">
+                {#if product.includesWarrantyCard || product.includesManual}
+                  <div class="kit">
+                    <span class="features__title">Что в комплекте</span>
+                    <div class="kit__items">
+                      {#if product.includesWarrantyCard}
+                        <div class="kit__item">
+                          <span class="kit__icon"><Images name="warranty" size={20} /></span>
+                          <span>Гарантийный талон</span>
+                        </div>
+                      {/if}
+                      {#if product.includesManual}
+                        <div class="kit__item">
+                          <span class="kit__icon"><Images name="manual" size={20} /></span>
+                          <span>Инструкция</span>
+                          {#if product.manualUrl}
+                            <a href={product.manualUrl} target="_blank" rel="noopener noreferrer">скачать</a>
+                          {/if}
+                        </div>
+                      {/if}
+                    </div>
+                  </div>
+                {/if}
+
                 {#if keyFeatures.length > 0}
                   <div class="features">
                     <span class="features__title">Ключевые особенности</span>
@@ -384,25 +407,6 @@
                         <span class="features__chip">{feature}</span>
                       {/each}
                     </div>
-                  </div>
-                {/if}
-
-                {#if product.includesWarrantyCard || product.includesManual}
-                  <div class="kit">
-                    <span class="features__title">Что в комплекте</span>
-                    <ul class="kit__list">
-                      {#if product.includesWarrantyCard}
-                        <li>Гарантийный талон</li>
-                      {/if}
-                      {#if product.includesManual}
-                        <li>
-                          Инструкция
-                          {#if product.manualUrl}
-                            <a href={product.manualUrl} target="_blank" rel="noopener noreferrer">скачать</a>
-                          {/if}
-                        </li>
-                      {/if}
-                    </ul>
                   </div>
                 {/if}
               </aside>
@@ -455,13 +459,12 @@
   .skeleton-grid { display: grid; grid-template-columns: 1fr 1fr; gap: $space-xl; }
   .skeleton-info { display: flex; flex-direction: column; gap: $space-md; }
   .product { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); }
-  .gallery { display: flex; flex-direction: column; gap: $space-sm; }
+  .gallery { display: flex; flex-direction: column; gap: $space-sm; min-width: 0; }
   .gallery__main { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border: 1px solid $color-border; border-radius: 12px; background: $color-bg-soft; overflow: hidden; }
   .gallery__main img { width: 100%; height: 100%; object-fit: contain; background: $color-white; }
   .gallery__badges { position: absolute; top: 16px; left: 16px; z-index: 2; display: flex; gap: 6px; }
   .gallery__empty { color: $color-muted; }
-  .gallery__thumbs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 74px); gap: 8px; overflow-x: auto; scrollbar-width: none; }
-  .gallery__thumbs::-webkit-scrollbar { display: none; }
+  .gallery__thumbs { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; min-width: 0; max-height: 156px; overflow-y: auto; scrollbar-width: thin; }
   .gallery__thumb { @include button-reset; width: 74px; height: 74px; border: 1px solid $color-border; border-radius: $radius-sm; overflow: hidden; }
   .gallery__thumb.is-active { border-color: $color-primary; }
   .gallery__thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -486,7 +489,8 @@
   .favorite { @include button-reset; @include flex-center; width: 48px; height: 48px; border: 1px solid $color-border; border-radius: $radius-sm; color: $color-muted; }
   .favorite:hover, .favorite.is-active { border-color: $color-salmon; color: $color-salmon; }
   .price { display: flex; flex-direction: column; gap: 2px; }
-  .price__old { color: $color-muted; font-size: 14px; text-decoration: line-through; }
+  .price__old { min-height: 20px; line-height: 20px; color: $color-muted; font-size: 14px; text-decoration: line-through; }
+  .price__old.is-empty { visibility: hidden; }
   .price__value { font-size: clamp(30px, 3vw, 40px); font-weight: 600; line-height: 1; }
 
   .options { display: flex; flex-direction: column; gap: $space-md; padding-top: $space-sm; }
@@ -515,9 +519,11 @@
   .tabs__body { padding-top: $space-lg; }
   .about { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: $space-xl; align-items: start; }
   .about__aside { display: flex; flex-direction: column; gap: $space-lg; }
-  .kit { display: flex; flex-direction: column; gap: 8px; padding: $space-md; border: 1px solid $color-border; border-radius: $radius-md; background: $color-bg-soft; }
-  .kit__list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 18px; color: $color-muted; font-size: 14px; list-style: disc; }
-  .kit__list a { color: $color-primary; text-decoration: underline; }
+  .kit { display: flex; flex-direction: column; gap: 10px; padding: $space-md; border: 1px solid $color-border; border-radius: $radius-md; background: $color-bg-soft; }
+  .kit__items { display: flex; flex-direction: column; gap: 8px; }
+  .kit__item { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .kit__icon { @include flex-center; width: 36px; height: 36px; border-radius: 50%; background: $color-white; color: $color-primary; flex-shrink: 0; }
+  .kit__item a { margin-left: auto; color: $color-primary; text-decoration: underline; font-size: 13px; }
   .tabs__text { max-width: 860px; color: $color-muted; font-size: 15px; line-height: 1.65; }
   .features { display: flex; flex-direction: column; gap: 8px; margin-bottom: $space-md; }
   .features__title { font-size: 14px; font-weight: 600; }
@@ -532,7 +538,7 @@
   .error { padding: $space-xl; color: $color-red; text-align: center; }
   @include below(900px) { .product { grid-template-columns: 1fr; } .about { grid-template-columns: 1fr; } }
   @include below(768px) {
-    .gallery__thumbs { grid-template-rows: 88px; scroll-snap-type: x mandatory; }
-    .gallery__thumb { width: 88px; height: 88px; scroll-snap-align: start; }
+    .gallery__thumbs { flex-wrap: nowrap; max-height: none; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; }
+    .gallery__thumb { width: 88px; height: 88px; flex-shrink: 0; scroll-snap-align: start; }
   }
 </style>

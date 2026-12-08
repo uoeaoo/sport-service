@@ -218,7 +218,6 @@ export class CreateProductDto {
   @ApiPropertyOptional({ type: [String], description: 'Ссылки на изображения' })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(12)
   @Matches(IMAGE_PATTERN, {
     each: true,
     message: 'Изображение должно быть URL или путём /uploads/...',

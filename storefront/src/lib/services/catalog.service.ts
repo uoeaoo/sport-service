@@ -12,7 +12,10 @@ export interface ProductsQuery {
   categoryId?: string;
   subcategoryId?: string;
   search?: string;
-  sort?: 'new' | 'price_asc' | 'price_desc' | 'name';
+  sort?: 'new' | 'price_asc' | 'price_desc' | 'name' | 'popular';
+  filters?: string;
+  minPrice?: number;
+  maxPrice?: number;
 }
 
 export const catalogService = {
@@ -26,6 +29,9 @@ export const catalogService = {
       subcategoryId: query.subcategoryId,
       search: query.search,
       sort: query.sort,
+      filters: query.filters,
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
     }),
 
   search: (query: string): Promise<SearchSuggestions> =>
@@ -33,4 +39,13 @@ export const catalogService = {
 
   product: (slug: string): Promise<Product> =>
     api.get<Product>(`/catalog/products/${encodeURIComponent(slug)}`),
+
+  similar: (slug: string): Promise<Product[]> =>
+    api.get<Product[]>(`/catalog/products/${encodeURIComponent(slug)}/similar`),
+
+  compare: (ids: string[]): Promise<Product[]> =>
+    api.get<Product[]>('/catalog/compare', { ids: ids.join(',') }),
+
+  view: (slug: string): Promise<{ views: number }> =>
+    api.post<{ views: number }>(`/catalog/products/${encodeURIComponent(slug)}/view`),
 };

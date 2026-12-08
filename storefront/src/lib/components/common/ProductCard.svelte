@@ -2,6 +2,7 @@
   import Images from '../images/Images.svelte';
   import Badge from '../base/Badge.svelte';
   import { cartActions } from '../../stores/cart.store';
+  import { compare, compareActions } from '../../stores/compare.store';
   import type { Product } from '../../api/types';
 
   interface Props {
@@ -13,6 +14,7 @@
   const image = $derived(product.images?.[0] ?? '');
   const hasDiscount = $derived((product.discountPercent ?? 0) > 0);
   const available = $derived(product.stock > 0);
+  const inCompare = $derived($compare.items.some((item) => item.id === product.id));
   const badge = $derived(
     product.isSale || hasDiscount
       ? {
@@ -25,6 +27,15 @@
           ? { tone: 'green' as const, text: 'Новинка' }
           : null,
   );
+
+  function toggleCompare(): void {
+    if (!product.categoryId) return;
+    compareActions.toggle({
+      id: product.id,
+      categoryId: product.categoryId,
+      name: product.name,
+    });
+  }
 
   function addToCart(): void {
     cartActions.add({
@@ -42,6 +53,17 @@
     {#if badge}
       <Badge tone={badge.tone}>{badge.text}</Badge>
     {/if}
+
+    <button
+      class="card__compare"
+      class:is-active={inCompare}
+      type="button"
+      title={inCompare ? 'Убрать из сравнения' : 'Добавить в сравнение'}
+      aria-label={inCompare ? 'Убрать из сравнения' : 'Добавить в сравнение'}
+      onclick={toggleCompare}
+    >
+      <Images name="compare" size={16} />
+    </button>
 
     <a class="card__image-link" href={`/product/${product.slug}`}>
       {#if image}
@@ -109,6 +131,27 @@
       top: 10px;
       left: 10px;
       z-index: 2;
+    }
+  }
+
+  .card__compare {
+    @include button-reset;
+    @include flex-center;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 85%);
+    color: $color-muted;
+    @include transition(background-color, color);
+
+    &:hover,
+    &.is-active {
+      background: $color-primary;
+      color: $color-white;
     }
   }
 

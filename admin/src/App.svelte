@@ -20,6 +20,7 @@
   import CustomersPage from './routes/operations/CustomersPage.svelte';
   import LogsPage from './routes/operations/LogsPage.svelte';
   import LoyaltyCardsPage from './routes/operations/LoyaltyCardsPage.svelte';
+  import DeliveryRegionsPage from './routes/operations/DeliveryRegionsPage.svelte';
   import BannersPage from './routes/content/BannersPage.svelte';
   import FaqPage from './routes/content/FaqPage.svelte';
   import SiteSettingsPage from './routes/settings/SiteSettingsPage.svelte';
@@ -56,6 +57,7 @@
     '/users': { title: 'Пользователи', component: UsersPage },
     '/logs': { title: 'Логи', component: LogsPage },
     '/delivery-methods': { title: 'Методы доставки', component: DeliveryMethodsPage },
+    '/delivery-regions': { title: 'Доставка по регионам', component: DeliveryRegionsPage },
     '/payment-methods': { title: 'Методы оплаты', component: PaymentMethodsPage },
     '/loyalty-cards': { title: 'Карты лояльности', component: LoyaltyCardsPage },
     '/site-settings': { title: 'Контакты и соцсети', component: SiteSettingsPage },

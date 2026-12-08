@@ -29,6 +29,7 @@
   let schedule = $state<ContactItem[]>([]);
   let addresses = $state<AddressItem[]>([]);
   let socials = $state<SocialItem[]>([]);
+  let mapAddress = $state('');
 
   let loading = $state(true);
   let saving = $state(false);
@@ -44,6 +45,7 @@
       schedule = settings.schedule ?? [];
       addresses = settings.addresses ?? [];
       socials = settings.socials ?? [];
+      mapAddress = settings.mapAddress ?? '';
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Не удалось загрузить настройки';
     } finally {
@@ -107,6 +109,7 @@
           }))
           .filter((item) => item.lines.length > 0),
         socials: socials.filter((item) => item.url.trim()),
+        mapAddress: mapAddress.trim(),
       });
       saved = true;
       await load();
@@ -213,6 +216,18 @@
             </label>
           </div>
         {/each}
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h3 class="card__title">Карта</h3>
+        </div>
+        <Input
+          label="Адрес для карты"
+          bind:value={mapAddress}
+          placeholder="Санкт-Петербург, ул. Карла Маркса, 213"
+          hint="Используется на странице «Контакты» (Яндекс Карты)"
+        />
       </section>
 
       <section class="card">

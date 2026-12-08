@@ -203,6 +203,7 @@ export class SiteService {
       settings.addresses = dto.addresses as never;
     if (dto.schedule !== undefined) settings.schedule = dto.schedule as never;
     if (dto.socials !== undefined) settings.socials = dto.socials;
+    if (dto.mapAddress !== undefined) settings.mapAddress = dto.mapAddress;
     await settings.save();
 
     await this.audit.record({

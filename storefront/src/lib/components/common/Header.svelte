@@ -26,16 +26,16 @@
     { href: '/catalog?type=accessories', label: 'Аксессуары' },
     { href: '/catalog?type=parts', label: 'Запчасти' },
     { href: '/catalog?type=service', label: 'Сервис' },
-    { href: '/catalog?type=cooperation', label: 'Сотрудничество' },
+    { href: '/about', label: 'Сотрудничество' },
   ];
 
   const extraLinks = [
-    { href: '/catalog?promo=1', label: 'Акции' },
-    { href: '/catalog?delivery=1', label: 'Доставка и оплата' },
+    { href: '/promotions', label: 'Акции' },
+    { href: '/delivery', label: 'Доставка и оплата' },
     { href: '/catalog?wholesale=1', label: 'Под заказ/опт' },
     { href: '/catalog?service=1', label: 'Сервисный центр' },
-    { href: '/catalog?about=1', label: 'О магазине' },
-    { href: '/catalog?contacts=1', label: 'Контакты' },
+    { href: '/about', label: 'О магазине' },
+    { href: '/contacts', label: 'Контакты' },
   ];
 
   const phone = $derived(settings?.phones?.[0]?.value ?? '');

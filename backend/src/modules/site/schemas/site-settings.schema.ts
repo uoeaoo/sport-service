@@ -66,6 +66,9 @@ export class SiteSettings {
 
   @Prop({ type: [SocialItemSchema], default: [] })
   socials!: SocialItem[];
+
+  @Prop({ type: String, default: '', trim: true })
+  mapAddress?: string;
 }
 
 export const SiteSettingsSchema = SchemaFactory.createForClass(SiteSettings);

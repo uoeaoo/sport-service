@@ -105,4 +105,41 @@ export interface SiteSettings {
   addresses: Array<{ label: string; lines: string[] }>;
   schedule: ContactItem[];
   socials: Array<{ icon: SocialIcon; url: string }>;
+  mapAddress: string;
+}
+
+export interface DeliveryOption {
+  name: string;
+  time: string;
+  cost: number;
+  note: string;
+}
+
+export interface PickupPoint {
+  name: string;
+  address: string;
+  phone: string;
+  schedule: string;
+}
+
+export interface DeliveryRegion {
+  id: string;
+  name: string;
+  slug: string;
+  isActive: boolean;
+  sortOrder: number;
+  options: DeliveryOption[];
+  pickupPoints: PickupPoint[];
+}
+
+export interface Promotion {
+  id: string;
+  name: string;
+  text: string;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  status: string;
+  imageUrl: string | null;
+  targets: Array<{ type: string; refId: string }>;
 }

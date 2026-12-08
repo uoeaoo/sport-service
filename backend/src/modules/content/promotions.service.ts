@@ -28,6 +28,7 @@ export interface PromotionResponse {
   isActive: boolean;
   status: PromotionStatus;
   targets: { type: string; refId: string }[];
+  imageUrl: string | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -55,6 +56,7 @@ function toPromotionResponse(doc: PromotionDocument): PromotionResponse {
       type: target.type,
       refId: target.refId.toString(),
     })),
+    imageUrl: doc.imageUrl ?? null,
     createdAt: (doc as unknown as { createdAt?: Date }).createdAt,
     updatedAt: (doc as unknown as { updatedAt?: Date }).updatedAt,
   };
@@ -122,6 +124,7 @@ export class PromotionsService {
         type: target.type,
         refId: new Types.ObjectId(target.refId),
       })),
+      imageUrl: dto.imageUrl ?? null,
     });
 
     await this.audit.record({
@@ -157,6 +160,7 @@ export class PromotionsService {
     if (dto.name !== undefined) doc.name = dto.name.trim();
     if (dto.text !== undefined) doc.text = dto.text;
     if (dto.isActive !== undefined) doc.isActive = dto.isActive;
+    if (dto.imageUrl !== undefined) doc.imageUrl = dto.imageUrl || null;
     doc.startsAt = startsAt;
     doc.endsAt = endsAt;
     if (dto.targets !== undefined) {

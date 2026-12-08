@@ -55,7 +55,8 @@
     {
       label: 'Настройки',
       items: [
-        { path: '/delivery-methods', label: 'Доставка', icon: 'truck' },
+        { path: '/delivery-methods', label: 'Методы доставки', icon: 'truck' },
+        { path: '/delivery-regions', label: 'Доставка по регионам', icon: 'truck' },
         { path: '/payment-methods', label: 'Оплата', icon: 'card' },
         { path: '/loyalty-cards', label: 'Карты лояльности', icon: 'award' },
         { path: '/site-settings', label: 'Контакты и соцсети', icon: 'settings' },

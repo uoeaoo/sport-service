@@ -47,6 +47,9 @@ export class Promotion {
 
   @Prop({ type: [PromotionTargetSchema], default: [] })
   targets!: PromotionTarget[];
+
+  @Prop({ type: String, default: null })
+  imageUrl?: string | null;
 }
 
 export const PromotionSchema = SchemaFactory.createForClass(Promotion);

@@ -350,6 +350,10 @@
             </div>
           {/if}
 
+          <a class="price-match" href="/contacts">
+            <span>Нашли дешевле?</span>
+            <span>Напишите нам и мы сделаем лучшее предложение</span>
+          </a>
         </div>
       </div>
 
@@ -497,6 +501,8 @@
   .price__value { font-size: clamp(30px, 3vw, 40px); font-weight: 600; line-height: 1; }
 
   .options { display: flex; flex-direction: column; gap: $space-md; padding-top: $space-sm; }
+  .price-match { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 119px; margin-top: $space-sm; padding: 18px 24px; border: 2px solid $color-primary; border-radius: 10px; color: $color-text; font-size: clamp(15px, 1.4vw, 20px); line-height: 1.45; text-align: center; }
+  .price-match:hover { background: $color-primary-soft; }
 
   .option { display: flex; flex-direction: column; gap: 8px; }
   .option__label { font-size: 16px; font-weight: 400; }

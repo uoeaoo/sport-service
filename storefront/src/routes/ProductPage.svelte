@@ -169,6 +169,7 @@
       slug: product.slug,
       name: product.name,
       price,
+      oldPrice: product.price !== price ? product.price : undefined,
       image: product.images[0] ?? '',
     });
   }

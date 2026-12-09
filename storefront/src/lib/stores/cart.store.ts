@@ -18,6 +18,7 @@ export interface CartItem {
   slug: string;
   name: string;
   price: number;
+  oldPrice?: number;
   image: string;
   quantity: number;
 }

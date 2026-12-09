@@ -165,6 +165,7 @@ export interface Promotion {
   isActive: boolean
   status: PromotionStatus
   targets: PromotionTarget[]
+  imageUrl: string | null
   createdAt?: string
   updatedAt?: string
 }
@@ -337,4 +338,29 @@ export interface SiteSettings {
   addresses: AddressItem[]
   schedule: ContactItem[]
   socials: SocialItem[]
+  mapAddress: string
+}
+
+export interface DeliveryOption {
+  name: string
+  time: string
+  cost: number
+  note: string
+}
+
+export interface PickupPoint {
+  name: string
+  address: string
+  phone: string
+  schedule: string
+}
+
+export interface DeliveryRegion {
+  id: string
+  name: string
+  slug: string
+  isActive: boolean
+  sortOrder: number
+  options: DeliveryOption[]
+  pickupPoints: PickupPoint[]
 }

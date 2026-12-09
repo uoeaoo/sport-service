@@ -103,6 +103,13 @@ export class CreatePromotionDto {
   @ValidateNested({ each: true })
   @Type(() => PromotionTargetDto)
   targets!: PromotionTargetDto[];
+
+  @ApiPropertyOptional({ description: 'Картинка акции: URL или /uploads/...' })
+  @IsOptional()
+  @Matches(IMAGE_PATTERN, {
+    message: 'Картинка должна быть URL или путём /uploads/...',
+  })
+  imageUrl?: string;
 }
 
 export class UpdatePromotionDto extends PartialType(CreatePromotionDto) {}

@@ -91,11 +91,11 @@
       <div class="footer__column">
         <h3 class="footer__title">Покупателям</h3>
         <ul>
-          <li><a href="/catalog?promo=1">Акции</a></li>
-          <li><a href="/catalog?delivery=1">Доставка и оплата</a></li>
+          <li><a href="/promotions">Акции</a></li>
+          <li><a href="/delivery">Доставка и оплата</a></li>
           <li><a href="/catalog?service=1">Сервисный центр</a></li>
-          <li><a href="/catalog?about=1">О магазине</a></li>
-          <li><a href="/catalog?contacts=1">Контакты</a></li>
+          <li><a href="/about">О магазине</a></li>
+          <li><a href="/contacts">Контакты</a></li>
         </ul>
       </div>
 

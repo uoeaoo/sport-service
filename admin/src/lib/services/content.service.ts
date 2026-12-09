@@ -32,6 +32,7 @@ export interface PromotionPayload {
   endsAt: string;
   isActive?: boolean;
   targets: PromotionTarget[];
+  imageUrl?: string;
 }
 
 export const contentService = {

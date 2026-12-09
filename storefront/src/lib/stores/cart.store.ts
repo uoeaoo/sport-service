@@ -1,6 +1,18 @@
 import { createStore } from 'zustand/vanilla';
 import { derived, readable } from 'svelte/store';
 
+const STORAGE_KEY = 'shop.cart';
+
+function load(): CartItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as CartItem[]) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export interface CartItem {
   id: string;
   slug: string;
@@ -20,7 +32,7 @@ interface CartState {
 }
 
 const store = createStore<CartState>((set) => ({
-  items: [],
+  items: load(),
   add: (item) =>
     set((state) => {
       const existing = state.items.find((entry) => entry.id === item.id);
@@ -50,6 +62,14 @@ const store = createStore<CartState>((set) => ({
   remove: (id) => set((state) => ({ items: state.items.filter((entry) => entry.id !== id) })),
   clear: () => set({ items: [] }),
 }));
+
+store.subscribe((state) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+  } catch {
+    // приватный режим — не сохраняем
+  }
+});
 
 export const cart = readable(store.getState(), (set) => store.subscribe(set));
 

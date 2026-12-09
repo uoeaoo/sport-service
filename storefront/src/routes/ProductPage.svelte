@@ -350,6 +350,10 @@
             </div>
           {/if}
 
+          <a class="price-match" href="/contacts">
+            <span>Нашли дешевле?</span>
+            <span>Напишите нам и мы сделаем лучшее предложение</span>
+          </a>
         </div>
       </div>
 
@@ -496,15 +500,18 @@
   .price__old.is-empty { visibility: hidden; }
   .price__value { font-size: clamp(30px, 3vw, 40px); font-weight: 600; line-height: 1; }
 
-  .options { display: flex; flex-direction: column; gap: $space-md; padding-top: $space-sm; }
+  .options { display: flex; flex-direction: column; gap: 20px; padding-top: 0; }
+  .price-match { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-height: 119px; margin-top: 61px; padding: 18px 24px; border: 2px solid $color-primary; border-radius: 10px; color: $color-text; font-size: clamp(15px, 1.4vw, 20px); line-height: 1.45; text-align: center; }
+  .price-match::before { content: ''; position: absolute; top: -67px; left: 0; right: 0; height: 1px; background: $color-border; }
+  .price-match:hover { background: $color-primary-soft; }
 
-  .option { display: flex; flex-direction: column; gap: 8px; }
-  .option__label { font-size: 16px; font-weight: 400; }
+  .option { display: flex; flex-direction: column; gap: 20px; }
+  .option__label { font-size: 16px; font-weight: 400; line-height: 23px; }
   .option__row { display: flex; align-items: center; gap: 8px; }
   .option__arrow { @include button-reset; @include flex-center; width: 32px; height: 32px; flex-shrink: 0; border: 1px solid $color-primary; border-radius: 50%; color: $color-primary; }
   .option__arrow:hover:not(:disabled) { background: $color-primary-soft; }
   .option__arrow:disabled { opacity: 0.3; cursor: default; }
-  .option__values { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .option__values { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; }
   .option__value { @include button-reset; min-height: clamp(64px, 7vw, 86px); padding: 10px 16px; border: 1px solid $color-primary; border-radius: 6px; background: $color-white; font-size: clamp(15px, 1.4vw, 18px); text-align: center; }
   .option__value:hover { background: $color-primary-soft; }
   .option__value.is-active { border-width: 2px; box-shadow: inset 0 0 0 1px $color-primary; }

@@ -7,6 +7,11 @@
   import CategoryPage from './routes/CategoryPage.svelte';
   import ProductPage from './routes/ProductPage.svelte';
   import ComparePage from './routes/ComparePage.svelte';
+  import AboutPage from './routes/AboutPage.svelte';
+  import DeliveryPage from './routes/DeliveryPage.svelte';
+  import PromotionsPage from './routes/PromotionsPage.svelte';
+  import ContactsPage from './routes/ContactsPage.svelte';
+  import CartPage from './routes/CartPage.svelte';
   import StubPage from './routes/StubPage.svelte';
   import { initRouter, route } from './lib/router/router';
   import { siteService } from './lib/services/site.service';
@@ -47,7 +52,11 @@
       };
     }
     if (path === '/compare') return { component: ComparePage, props: {} };
-    if (path === '/cart') return { component: StubPage, props: { title: 'Корзина' } };
+    if (path === '/cart') return { component: CartPage, props: {} };
+    if (path === '/about') return { component: AboutPage, props: {} };
+    if (path === '/delivery') return { component: DeliveryPage, props: {} };
+    if (path === '/promotions') return { component: PromotionsPage, props: {} };
+    if (path === '/contacts') return { component: ContactsPage, props: {} };
     if (path === '/favorites') return { component: StubPage, props: { title: 'Избранное' } };
 
     return {

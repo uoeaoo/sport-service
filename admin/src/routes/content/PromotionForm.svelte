@@ -7,7 +7,9 @@
   import Button from '../../lib/components/base/Button.svelte';
   import Icon from '../../lib/components/base/Icon.svelte';
   import Alert from '../../lib/components/common/Alert.svelte';
+  import Image from '../../lib/components/base/Image.svelte';
   import { contentService } from '../../lib/services/content.service';
+  import { catalogService } from '../../lib/services/catalog.service';
   import type {
     CategoryNode,
     Product,
@@ -41,6 +43,9 @@
   let startsAt = $state(toLocalInput(promotion?.startsAt));
   let endsAt = $state(toLocalInput(promotion?.endsAt));
   let isActive = $state(promotion?.isActive ?? true);
+  let imageUrl = $state(promotion?.imageUrl ?? '');
+  let uploading = $state(false);
+  let fileInput: HTMLInputElement | undefined = $state();
   let targets = $state<PromotionTarget[]>(promotion?.targets ?? []);
   let targetType = $state<PromotionTargetType>('CATEGORY');
   let targetRefId = $state('');
@@ -94,6 +99,22 @@
     targets = targets.filter((_, targetIndex) => targetIndex !== index);
   }
 
+  async function handleFile(event: Event): Promise<void> {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    uploading = true;
+    error = null;
+    try {
+      imageUrl = await catalogService.uploadImage(file);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'Не удалось загрузить картинку';
+    } finally {
+      uploading = false;
+      input.value = '';
+    }
+  }
+
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
 
@@ -134,6 +155,7 @@
         startsAt: start.toISOString(),
         endsAt: end.toISOString(),
         isActive,
+        imageUrl: imageUrl.trim() || undefined,
         targets,
       };
       if (promotion) await contentService.updatePromotion(promotion.id, payload);
@@ -152,6 +174,27 @@
     {#if error}
       <Alert>{error}</Alert>
     {/if}
+
+    <div class="promo-image">
+      {#if imageUrl}
+        <Image src={imageUrl} alt="" width={180} height={110} radius="md" />
+      {:else}
+        <div class="promo-image__empty">Нет картинки</div>
+      {/if}
+      <div class="promo-image__controls">
+        <Button variant="ghost" loading={uploading} onclick={() => fileInput?.click()}>
+          Загрузить картинку
+        </Button>
+        <input
+          bind:this={fileInput}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+          onchange={handleFile}
+        />
+        <Input placeholder="Ссылка на картинку" bind:value={imageUrl} />
+      </div>
+    </div>
 
     <Input label="Название" bind:value={name} required />
     <Textarea label="Текст акции" bind:value={text} rows={3} required />
@@ -204,6 +247,31 @@
 </Modal>
 
 <style lang="scss">
+  .promo-image {
+    display: flex;
+    gap: $space-md;
+    align-items: flex-start;
+  }
+
+  .promo-image__empty {
+    @include flex-center;
+    width: 180px;
+    height: 110px;
+    flex-shrink: 0;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    color: $color-text-muted;
+    font-size: 12px;
+    background: $color-surface-muted;
+  }
+
+  .promo-image__controls {
+    display: flex;
+    flex-direction: column;
+    gap: $space-sm;
+    flex: 1;
+  }
+
   .form {
     display: flex;
     flex-direction: column;

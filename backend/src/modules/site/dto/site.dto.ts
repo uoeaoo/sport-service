@@ -218,6 +218,12 @@ export class UpdateSiteSettingsDto {
   @Type(() => ContactItemDto)
   schedule?: ContactItemDto[];
 
+  @ApiPropertyOptional({ description: 'Адрес для карты на странице контактов' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  mapAddress?: string;
+
   @ApiPropertyOptional({ type: [SocialItemDto] })
   @IsOptional()
   @IsArray()

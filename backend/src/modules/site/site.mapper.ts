@@ -41,5 +41,6 @@ export function settingsView(settings: SiteSettingsDocument) {
     addresses: settings.addresses ?? [],
     schedule: settings.schedule ?? [],
     socials: settings.socials ?? [],
+    mapAddress: settings.mapAddress ?? '',
   };
 }

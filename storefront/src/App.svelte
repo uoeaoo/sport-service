@@ -14,12 +14,19 @@
   import CartPage from './routes/CartPage.svelte';
   import StubPage from './routes/StubPage.svelte';
   import { initRouter, route } from './lib/router/router';
+  import { initReveal } from './lib/animations/reveal';
   import { siteService } from './lib/services/site.service';
   import type { SiteSettings } from './lib/api/types';
 
   let settings = $state<SiteSettings | null>(null);
 
+  $effect(() => {
+    $route;
+    initReveal();
+  });
+
   onMount(() => {
+    initReveal();
     const dispose = initRouter();
     document.title = 'Спорт Сервис';
 

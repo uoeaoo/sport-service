@@ -145,3 +145,31 @@ ul {
   background: $color-primary;
   color: $color-white;
 }
+
+
+// Появление блоков при прокрутке. Анимируются только opacity/transform.
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 1.4s ease var(--reveal-delay, 0ms),
+    transform 1.9s cubic-bezier(0.25, 0.1, 0.25, 1) var(--reveal-delay, 0ms);
+}
+
+.reveal:not(.is-revealed) {
+  will-change: opacity, transform;
+}
+
+.reveal.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal.is-revealed {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

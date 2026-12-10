@@ -70,11 +70,22 @@
     return product.finalPrice;
   });
   const inCompare = $derived(product ? $compare.items.some((item) => item.id === product?.id) : false);
+  const displayGroups = $derived(variantGroups.slice(0, 2));
+  const variantSelection = $derived(
+    displayGroups.map((group, index) => ({
+      label: group.label,
+      value: selected[group.key] ?? group.values[0] ?? String(index + 1),
+    })),
+  );
+  const cartItemId = $derived(
+    product
+      ? `${product.id}::${variantSelection.map((item) => `${item.label}=${item.value}`).join('|')}`
+      : '',
+  );
   const currentQuantity = $derived(
-    product ? ($cart.items.find((item) => item.id === product?.id)?.quantity ?? 0) : 0,
+    product ? ($cart.items.find((item) => item.id === cartItemId)?.quantity ?? 0) : 0,
   );
   const isFavorite = $derived(product ? $favorites.ids.includes(product.id) : false);
-  const displayGroups = $derived(variantGroups.slice(0, 2));
   const thumbImages = $derived(
     product ? (isMobile ? [...product.images, ...product.images] : product.images) : [],
   );
@@ -165,10 +176,13 @@
   function addToCart(): void {
     if (!product) return;
     cartActions.add({
-      id: product.id,
+      id: cartItemId,
+      productId: product.id,
+      variant: variantSelection,
       slug: product.slug,
       name: product.name,
       price,
+      oldPrice: product.price !== price ? product.price : undefined,
       image: product.images[0] ?? '',
     });
   }
@@ -279,9 +293,9 @@
             <div class="purchase">
               {#if currentQuantity > 0}
                 <div class="quantity">
-                  <button type="button" aria-label="Уменьшить количество" onclick={() => product && cartActions.decrement(product.id)}>−</button>
+                  <button type="button" aria-label="Уменьшить количество" onclick={() => cartActions.decrement(cartItemId)}>−</button>
                   <span>{currentQuantity}</span>
-                  <button type="button" aria-label="Увеличить количество" onclick={() => product && cartActions.increment(product.id)}>+</button>
+                  <button type="button" aria-label="Увеличить количество" onclick={() => cartActions.increment(cartItemId)}>+</button>
                 </div>
               {:else}
                 <button

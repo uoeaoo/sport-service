@@ -30,7 +30,7 @@ function reveal(element: Element): void {
     ? [...parent.children].filter((child) => child.classList.contains('reveal'))
     : [];
   const index = Math.min(Math.max(siblings.indexOf(element), 0), 7);
-  (element as HTMLElement).style.setProperty('--reveal-delay', `${index * 55}ms`);
+  (element as HTMLElement).style.setProperty('--reveal-delay', `${index * 75}ms`);
   observer?.observe(element);
 }
 
@@ -54,7 +54,7 @@ export function initReveal(): void {
           observer?.unobserve(element);
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -36px 0px' },
+      { threshold: 0.05, rootMargin: '0px 0px -24px 0px' },
     );
 
     mutation = new MutationObserver(schedule);

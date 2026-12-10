@@ -132,6 +132,22 @@ export interface DeliveryRegion {
   pickupPoints: PickupPoint[];
 }
 
+export interface LegalDocumentListItem {
+  id: string;
+  title: string;
+  slug: string;
+  isVisible: boolean;
+  sortOrder: number;
+  version: number;
+  isConsentDocument: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface LegalDocument extends LegalDocumentListItem {
+  content: string;
+}
+
 export interface Promotion {
   id: string;
   name: string;

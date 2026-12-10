@@ -12,6 +12,8 @@
   import PromotionsPage from './routes/PromotionsPage.svelte';
   import ContactsPage from './routes/ContactsPage.svelte';
   import CartPage from './routes/CartPage.svelte';
+  import LegalIndexPage from './routes/LegalIndexPage.svelte';
+  import LegalPage from './routes/LegalPage.svelte';
   import StubPage from './routes/StubPage.svelte';
   import { initRouter, route } from './lib/router/router';
   import { initReveal } from './lib/animations/reveal';
@@ -64,6 +66,13 @@
     if (path === '/delivery') return { component: DeliveryPage, props: {} };
     if (path === '/promotions') return { component: PromotionsPage, props: {} };
     if (path === '/contacts') return { component: ContactsPage, props: {} };
+    if (path === '/legal') return { component: LegalIndexPage, props: {} };
+    if (path.startsWith('/legal/')) {
+      return {
+        component: LegalPage,
+        props: { slug: decodeURIComponent(path.replace('/legal/', '')) },
+      };
+    }
     if (path === '/favorites') return { component: StubPage, props: { title: 'Избранное' } };
 
     return {

@@ -97,10 +97,14 @@
                 </button>
               </div>
 
-              <button class="addon" type="button">
-                Комплектация или подарок
-                <span>Выбрать →</span>
-              </button>
+              {#if item.variant && item.variant.length > 0}
+                <div class="addon">
+                  <span class="addon__selected">
+                    {item.variant.map((variant) => `${variant.label}: ${variant.value}`).join(' · ')}
+                  </span>
+                  <a href={`/product/${item.slug}`}>Изменить</a>
+                </div>
+              {/if}
             </div>
           {/each}
         </div>
@@ -184,9 +188,9 @@
   .item__sum { font-size: 14px; font-weight: 600; text-align: center; }
   .item__remove { @include button-reset; @include flex-center; width: 30px; height: 30px; justify-self: end; color: $color-muted; }
   .item__remove:hover { color: $color-red; }
-  .addon { @include button-reset; display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid $color-border; border-radius: 4px; color: $color-muted; font-size: 12px; }
-  .addon span { color: $color-primary; }
-  .addon:hover { border-color: $color-primary; }
+  .addon { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid $color-border; border-radius: 4px; color: $color-muted; font-size: 12px; }
+  .addon__selected { color: $color-text; }
+  .addon a { color: $color-primary; text-decoration: underline; }
   .summary { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 10px; padding: $space-lg; border-radius: 8px; background: $color-bg-soft; }
   .summary__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 8px; }
   .summary__head h2 { font-size: 15px; font-weight: 600; }

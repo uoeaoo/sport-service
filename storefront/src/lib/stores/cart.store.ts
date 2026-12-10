@@ -7,14 +7,26 @@ function load(): CartItem[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed = raw ? (JSON.parse(raw) as CartItem[]) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed)
+      ? parsed.map((item) => ({
+          ...item,
+          productId: item.productId ?? item.id.split('::')[0],
+        }))
+      : [];
   } catch {
     return [];
   }
 }
 
+export interface CartVariant {
+  label: string;
+  value: string;
+}
+
 export interface CartItem {
   id: string;
+  productId?: string;
+  variant?: CartVariant[];
   slug: string;
   name: string;
   price: number;

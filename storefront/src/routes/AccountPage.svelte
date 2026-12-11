@@ -37,6 +37,7 @@
   let phone = $state('');
   let deliveryAddress = $state('');
   let legalAddress = $state('');
+  let companyOpen = $state(false);
   let companyName = $state('');
   let companyInn = $state('');
   let companyKpp = $state('');
@@ -55,6 +56,11 @@
   let deleteText = $state('');
   let deleting = $state(false);
 
+  function hasCompanyData(profileData: AccountProfile | null): boolean {
+    if (!profileData?.company) return false;
+    return Object.values(profileData.company).some((value) => Boolean(value));
+  }
+
   function fill(profileData: AccountProfile): void {
     firstName = profileData.firstName ?? '';
     lastName = profileData.lastName ?? '';
@@ -69,6 +75,7 @@
     companyBank = profileData.company?.bankName ?? '';
     companyBik = profileData.company?.bik ?? '';
     companyAccount = profileData.company?.account ?? '';
+    companyOpen = hasCompanyData(profileData);
   }
 
   async function loadFavorites(): Promise<void> {
@@ -110,6 +117,16 @@
     event.preventDefault();
     savingProfile = true;
     error = null;
+    const companyHasData = [
+      companyName,
+      companyInn,
+      companyKpp,
+      companyOgrn,
+      companyBank,
+      companyBik,
+      companyAccount,
+      legalAddress,
+    ].some((value) => Boolean(value.trim()));
     try {
       const updated = await api.patch<AccountProfile>('/account/me', {
         firstName: firstName.trim(),
@@ -117,17 +134,19 @@
         middleName: middleName.trim(),
         phone: phone.trim(),
         deliveryAddress: deliveryAddress.trim(),
-        legalAddress: legalAddress.trim(),
-        company: {
-          name: companyName.trim(),
-          inn: companyInn.trim(),
-          kpp: companyKpp.trim(),
-          ogrn: companyOgrn.trim(),
-          legalAddress: legalAddress.trim(),
-          bankName: companyBank.trim(),
-          bik: companyBik.trim(),
-          account: companyAccount.trim(),
-        },
+        legalAddress: companyOpen && companyHasData ? legalAddress.trim() : undefined,
+        company: companyOpen && companyHasData
+          ? {
+              name: companyName.trim(),
+              inn: companyInn.trim(),
+              kpp: companyKpp.trim(),
+              ogrn: companyOgrn.trim(),
+              legalAddress: legalAddress.trim(),
+              bankName: companyBank.trim(),
+              bik: companyBik.trim(),
+              account: companyAccount.trim(),
+            }
+          : undefined,
       });
       profile = updated;
       fill(updated);
@@ -253,19 +272,28 @@
           </div>
         </section>
 
-        <section>
-          <h2>Юридическое лицо</h2>
-          <div class="grid">
-            <label class="wide"><span>Название компании</span><input bind:value={companyName} /></label>
-            <label><span>ИНН</span><input bind:value={companyInn} /></label>
-            <label><span>КПП</span><input bind:value={companyKpp} /></label>
-            <label><span>ОГРН</span><input bind:value={companyOgrn} /></label>
-            <label><span>Банк</span><input bind:value={companyBank} /></label>
-            <label><span>БИК</span><input bind:value={companyBik} /></label>
-            <label><span>Расчётный счёт</span><input bind:value={companyAccount} /></label>
-            <label class="wide"><span>Юридический адрес</span><input bind:value={legalAddress} /></label>
-          </div>
-        </section>
+        {#if !companyOpen}
+          <button class="add-company" type="button" onclick={() => (companyOpen = true)}>
+            + Добавить данные о компании
+          </button>
+        {:else}
+          <section>
+            <div class="section-head">
+              <h2>Юридическое лицо</h2>
+              <button class="hide-company" type="button" onclick={() => (companyOpen = false)}>Скрыть</button>
+            </div>
+            <div class="grid">
+              <label class="wide"><span>Название компании</span><input bind:value={companyName} /></label>
+              <label><span>ИНН</span><input bind:value={companyInn} /></label>
+              <label><span>КПП</span><input bind:value={companyKpp} /></label>
+              <label><span>ОГРН</span><input bind:value={companyOgrn} /></label>
+              <label><span>Банк</span><input bind:value={companyBank} /></label>
+              <label><span>БИК</span><input bind:value={companyBik} /></label>
+              <label><span>Расчётный счёт</span><input bind:value={companyAccount} /></label>
+              <label class="wide"><span>Юридический адрес</span><input bind:value={legalAddress} /></label>
+            </div>
+          </section>
+        {/if}
 
         <button class="save" type="submit" disabled={savingProfile}>
           {savingProfile ? 'Сохраняем…' : 'Сохранить изменения'}
@@ -346,6 +374,10 @@
   .profile, .email-change, .danger { display: flex; flex-direction: column; gap: $space-lg; max-width: 860px; }
   .profile section, .email-change, .danger { display: flex; flex-direction: column; gap: 12px; padding: $space-lg; border: 1px solid $color-border; border-radius: 8px; }
   .profile h2, .email-change h2, .danger h2 { font-size: 16px; font-weight: 600; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .add-company { @include button-reset; align-self: flex-start; padding: 10px 14px; border: 1px dashed $color-primary; border-radius: 6px; color: $color-primary; font-size: 13px; }
+  .add-company:hover { background: $color-primary-soft; }
+  .hide-company { @include button-reset; color: $color-muted; font-size: 12px; text-decoration: underline; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .wide { grid-column: 1 / -1; }
   label { display: flex; flex-direction: column; gap: 5px; color: $color-muted; font-size: 12px; }

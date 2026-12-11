@@ -7,6 +7,7 @@ import {
   Matches,
   MaxLength,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -18,7 +19,7 @@ export class AccountCompanyDto {
   name?: string;
 
   @ApiPropertyOptional({ example: '7701234567' })
-  @IsOptional()
+  @ValidateIf((value: AccountCompanyDto) => Boolean(value.inn))
   @Matches(/^(\d{10}|\d{12})$/, { message: 'ИНН — 10 или 12 цифр' })
   inn?: string;
 

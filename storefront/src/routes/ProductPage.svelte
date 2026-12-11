@@ -79,7 +79,9 @@
   );
   const cartItemId = $derived(
     product
-      ? `${product.id}::${variantSelection.map((item) => `${item.label}=${item.value}`).join('|')}`
+      ? variantSelection.length > 0
+        ? `${product.id}::${variantSelection.map((item) => `${item.label}=${item.value}`).join('|')}`
+        : product.id
       : '',
   );
   const currentQuantity = $derived(

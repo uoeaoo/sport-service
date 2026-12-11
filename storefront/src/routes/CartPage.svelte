@@ -3,13 +3,13 @@
   import ProductCarousel from '../lib/components/common/ProductCarousel.svelte';
   import Images from '../lib/components/images/Images.svelte';
   import { cart, cartActions } from '../lib/stores/cart.store';
+  import { navigate } from '../lib/router/router';
   import { catalogService } from '../lib/services/catalog.service';
   import { formatPrice } from '../lib/utils/format';
   import type { Product } from '../lib/api/types';
 
   let recommended = $state<Product[]>([]);
   let loadingRecommended = $state(true);
-  let checkoutNotice = $state(false);
   let promoOpen = $state(false);
   let promo = $state('');
   let consent = $state(false);
@@ -124,13 +124,9 @@
             <strong>{formatPrice(total)}</strong>
           </div>
 
-          <button class="summary__button" type="button" onclick={() => (checkoutNotice = true)}>
+          <button class="summary__button" type="button" onclick={() => navigate('/checkout')}>
             Оформить заказ
           </button>
-
-          {#if checkoutNotice}
-            <p class="summary__notice">Оформление заказа появится на следующем этапе.</p>
-          {/if}
 
           <button class="summary__promo" type="button" onclick={() => (promoOpen = !promoOpen)}>
             Применить промокод

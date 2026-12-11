@@ -43,6 +43,7 @@ export interface OrderResponse {
     price: number;
     quantity: number;
     total: number;
+    variant: { label: string; value: string }[];
   }[];
   subtotal: number;
   discount: number;
@@ -50,6 +51,22 @@ export interface OrderResponse {
   total: number;
   deliveryIsPickup: boolean;
   deliveryAddress: string | null;
+  paymentMethodName: string | null;
+  deliveryMethodName: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  isGuestOrder: boolean;
+  requisites: {
+    companyName: string;
+    inn: string;
+    kpp: string;
+    ogrn: string;
+    legalAddress: string;
+    bankName: string;
+    bik: string;
+    account: string;
+  } | null;
   personalDataConsent: boolean;
   personalDataConsentAt: Date | null;
   personalDataConsentPolicyVersion: string | null;
@@ -64,6 +81,8 @@ export interface OrderResponse {
   paymentMethod: { id: string; name: string } | null;
   deliveryMethod: { id: string; name: string } | null;
   statusHistory: { status: string; changedAt: Date }[];
+  paymentStatusHistory: { status: string; changedAt: Date }[];
+  paidAt: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -91,6 +110,10 @@ export function toOrderResponse(order: OrderDocument): OrderResponse {
       price: fromMinor(item.priceMinor),
       quantity: item.quantity,
       total: fromMinor(item.totalMinor),
+      variant: (item.variant ?? []).map((variant) => ({
+        label: variant.label,
+        value: variant.value,
+      })),
     })),
     subtotal: fromMinor(order.subtotalMinor),
     discount: fromMinor(order.discountMinor),
@@ -98,6 +121,24 @@ export function toOrderResponse(order: OrderDocument): OrderResponse {
     total: fromMinor(order.totalMinor),
     deliveryIsPickup: order.deliveryIsPickup,
     deliveryAddress: order.deliveryAddress ?? null,
+    paymentMethodName: order.paymentMethodName ?? null,
+    deliveryMethodName: order.deliveryMethodName ?? null,
+    contactName: order.contactName ?? null,
+    contactEmail: order.contactEmail ?? null,
+    contactPhone: order.contactPhone ?? null,
+    isGuestOrder: order.isGuestOrder ?? false,
+    requisites: order.requisites
+      ? {
+          companyName: order.requisites.companyName ?? '',
+          inn: order.requisites.inn ?? '',
+          kpp: order.requisites.kpp ?? '',
+          ogrn: order.requisites.ogrn ?? '',
+          legalAddress: order.requisites.legalAddress ?? '',
+          bankName: order.requisites.bankName ?? '',
+          bik: order.requisites.bik ?? '',
+          account: order.requisites.account ?? '',
+        }
+      : null,
     personalDataConsent: order.personalDataConsent ?? false,
     personalDataConsentAt: order.personalDataConsentAt ?? null,
     personalDataConsentPolicyVersion:
@@ -122,6 +163,11 @@ export function toOrderResponse(order: OrderDocument): OrderResponse {
       status: entry.status,
       changedAt: entry.changedAt,
     })),
+    paymentStatusHistory: (order.paymentStatusHistory ?? []).map((entry) => ({
+      status: entry.status,
+      changedAt: entry.changedAt,
+    })),
+    paidAt: order.paidAt ?? null,
     createdAt: (order as unknown as { createdAt?: Date }).createdAt,
     updatedAt: (order as unknown as { updatedAt?: Date }).updatedAt,
   };

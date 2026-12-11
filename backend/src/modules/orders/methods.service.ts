@@ -158,6 +158,7 @@ export class MethodsService {
       name: dto.name.trim(),
       isActive: dto.isActive ?? true,
       sortOrder: dto.sortOrder ?? 0,
+      requiresRequisites: dto.requiresRequisites ?? false,
     });
     await this.audit.record({
       actor,
@@ -180,6 +181,9 @@ export class MethodsService {
     if (dto.name !== undefined) doc.name = dto.name.trim();
     if (dto.isActive !== undefined) doc.isActive = dto.isActive;
     if (dto.sortOrder !== undefined) doc.sortOrder = dto.sortOrder;
+    if (dto.requiresRequisites !== undefined) {
+      doc.requiresRequisites = dto.requiresRequisites;
+    }
     await doc.save();
 
     await this.audit.record({

@@ -99,14 +99,15 @@
     <div class="grid">
       <section class="block">
         <h3 class="block__title">Клиент</h3>
-        <p>{current.customer?.name ?? '—'}</p>
-        <p class="muted">{current.customer?.email ?? '—'}</p>
-        <p class="muted">{current.customer?.phone ?? '—'}</p>
+        <p>{current.contactName ?? current.customer?.name ?? '—'}</p>
+        <p class="muted">{current.contactEmail ?? current.customer?.email ?? '—'}</p>
+        <p class="muted">{current.contactPhone ?? current.customer?.phone ?? '—'}</p>
+        {#if current.isGuestOrder}<p class="muted">Гостевой заказ</p>{/if}
       </section>
 
       <section class="block">
         <h3 class="block__title">Доставка</h3>
-        <p>{current.deliveryMethod?.name ?? '—'}</p>
+        <p>{current.deliveryMethodName ?? current.deliveryMethod?.name ?? '—'}</p>
         <p class="muted">
           {current.deliveryIsPickup ? 'Самовывоз' : current.deliveryAddress ?? 'Адрес не указан'}
         </p>
@@ -114,7 +115,7 @@
 
       <section class="block">
         <h3 class="block__title">Оплата</h3>
-        <p>{current.paymentMethod?.name ?? '—'}</p>
+        <p>{current.paymentMethodName ?? current.paymentMethod?.name ?? '—'}</p>
         <p class="muted">
           Согласие ПДн: {current.personalDataConsent ? 'да' : 'нет'}
           {#if current.personalDataConsentPolicyVersion}
@@ -127,6 +128,18 @@
         <h3 class="block__title">Комментарий</h3>
         <p class="muted">{current.comment ?? '—'}</p>
       </section>
+
+      {#if current.requisites}
+        <section class="block block--wide">
+          <h3 class="block__title">Реквизиты компании</h3>
+          <p>{current.requisites.companyName}</p>
+          <p class="muted">ИНН: {current.requisites.inn}{#if current.requisites.kpp} · КПП: {current.requisites.kpp}{/if}</p>
+          {#if current.requisites.ogrn}<p class="muted">ОГРН: {current.requisites.ogrn}</p>{/if}
+          {#if current.requisites.legalAddress}<p class="muted">{current.requisites.legalAddress}</p>{/if}
+          {#if current.requisites.bankName}<p class="muted">{current.requisites.bankName}{#if current.requisites.bik} · БИК {current.requisites.bik}{/if}</p>{/if}
+          {#if current.requisites.account}<p class="muted">Счёт: {current.requisites.account}</p>{/if}
+        </section>
+      {/if}
     </div>
 
     <Table
@@ -144,6 +157,9 @@
           {row.quantity}
         {:else}
           {row.name}
+          {#if row.variant?.length}
+            <div class="muted item-variant">{row.variant.map((v) => `${v.label}: ${v.value}`).join(' · ')}</div>
+          {/if}
         {/if}
       {/snippet}
     </Table>
@@ -188,11 +204,21 @@
     </div>
 
     <section class="history">
-      <h3 class="block__title">История статусов</h3>
+      <h3 class="block__title">История заказа</h3>
       <ul>
+        <li>
+          <span>Сформирован</span>
+          <span class="muted">{formatDate(current.createdAt)}</span>
+        </li>
         {#each current.statusHistory as entry (entry.changedAt + entry.status)}
           <li>
             <span>{ORDER_STATUS_LABELS[entry.status as OrderStatus] ?? entry.status}</span>
+            <span class="muted">{formatDate(entry.changedAt)}</span>
+          </li>
+        {/each}
+        {#each current.paymentStatusHistory ?? [] as entry (entry.changedAt + entry.status)}
+          <li>
+            <span>Оплата: {PAYMENT_STATUS_LABELS[entry.status as PaymentStatus] ?? entry.status}</span>
             <span class="muted">{formatDate(entry.changedAt)}</span>
           </li>
         {/each}
@@ -206,6 +232,8 @@
 </Modal>
 
 <style lang="scss">
+  .item-variant { margin-top: 2px; font-size: 11px; }
+  .block--wide { grid-column: 1 / -1; }
   .details {
     display: flex;
     flex-direction: column;

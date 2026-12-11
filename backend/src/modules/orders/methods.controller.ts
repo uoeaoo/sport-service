@@ -108,7 +108,11 @@ export class PaymentMethodsController {
   @ApiOperation({ summary: 'Активные методы оплаты (витрина)' })
   async list() {
     const items = await this.methodsService.listPayment(true);
-    return items.map((item) => ({ id: item._id.toString(), name: item.name }));
+    return items.map((item) => ({
+      id: item._id.toString(),
+      name: item.name,
+      requiresRequisites: item.requiresRequisites ?? false,
+    }));
   }
 
   @Get('all')

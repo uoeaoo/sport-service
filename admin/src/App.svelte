@@ -21,6 +21,7 @@
   import LogsPage from './routes/operations/LogsPage.svelte';
   import LoyaltyCardsPage from './routes/operations/LoyaltyCardsPage.svelte';
   import DeliveryRegionsPage from './routes/operations/DeliveryRegionsPage.svelte';
+  import RequestsPage from './routes/operations/RequestsPage.svelte';
   import BannersPage from './routes/content/BannersPage.svelte';
   import FaqPage from './routes/content/FaqPage.svelte';
   import SiteSettingsPage from './routes/settings/SiteSettingsPage.svelte';
@@ -53,6 +54,7 @@
     '/faq': { title: 'FAQ', component: FaqPage },
     '/promotions': { title: 'Акции', component: PromotionsPage },
     '/orders': { title: 'Заказы', component: OrdersPage },
+    '/requests': { title: 'Заявки', component: RequestsPage },
     '/customers': { title: 'Клиенты', component: CustomersPage },
     '/users': { title: 'Пользователи', component: UsersPage },
     '/logs': { title: 'Логи', component: LogsPage },

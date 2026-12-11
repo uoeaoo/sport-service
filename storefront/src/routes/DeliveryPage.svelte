@@ -2,12 +2,17 @@
   import { onMount } from 'svelte';
   import Skeleton from '../lib/components/base/Skeleton.svelte';
   import { siteService } from '../lib/services/site.service';
+  import { requestsService } from '../lib/services/requests.service';
   import type { DeliveryRegion } from '../lib/api/types';
 
   let regions = $state<DeliveryRegion[]>([]);
   let activeId = $state('');
   let loading = $state(true);
   let error = $state<string | null>(null);
+  let consultPhone = $state('');
+  let consultConsent = $state(false);
+  let consultSending = $state(false);
+  let consultMessage = $state<string | null>(null);
 
   const active = $derived(regions.find((region) => region.id === activeId) ?? regions[0]);
 
@@ -22,6 +27,36 @@
       loading = false;
     }
   });
+
+  async function submitConsult(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    consultMessage = null;
+    if (!consultPhone.trim()) {
+      consultMessage = 'Укажите телефон';
+      return;
+    }
+    if (!consultConsent) {
+      consultMessage = 'Нужно согласие на обработку данных';
+      return;
+    }
+    consultSending = true;
+    try {
+      await requestsService.create({
+        name: 'Заявка с доставки',
+        phone: consultPhone.trim(),
+        message: 'Просьба проконсультировать по доставке и оплате',
+        source: 'DELIVERY_CONSULT',
+        personalDataConsent: true,
+      });
+      consultMessage = 'Спасибо! Менеджер свяжется с вами.';
+      consultPhone = '';
+      consultConsent = false;
+    } catch (cause) {
+      consultMessage = cause instanceof Error ? cause.message : 'Не удалось отправить заявку';
+    } finally {
+      consultSending = false;
+    }
+  }
 </script>
 
 <main class="delivery">
@@ -105,15 +140,16 @@
         <h2>Остались вопросы?</h2>
         <p>Напишите телефон — перезвоним, поможем с выбором доставки и ответим на вопросы.</p>
       </div>
-      <form class="question__form" onsubmit={(event) => event.preventDefault()}>
+      <form class="question__form" onsubmit={submitConsult}>
         <div class="question__row">
-          <input type="tel" placeholder="+7 (___) ___-__-__" aria-label="Телефон" />
-          <button type="submit">Проконсультируйтесь</button>
+          <input type="tel" placeholder="+7 (___) ___-__-__" aria-label="Телефон" bind:value={consultPhone} required />
+          <button type="submit" disabled={consultSending}>{consultSending ? 'Отправляем…' : 'Проконсультируйтесь'}</button>
         </div>
         <label class="question__consent">
-          <input type="checkbox" />
+          <input type="checkbox" bind:checked={consultConsent} />
           Согласен на обработку персональных данных
         </label>
+        {#if consultMessage}<p class="question__message">{consultMessage}</p>{/if}
       </form>
     </section>
   </div>
@@ -156,6 +192,8 @@
   .question__row { display: flex; gap: 8px; }
   .question__row input { flex: 1; height: 44px; padding: 0 14px; border: 1px solid $color-border; border-radius: $radius-sm; background: #fff; font-size: 14px; }
   .question__row button { @include button-reset; height: 44px; padding: 0 20px; border-radius: $radius-sm; background: $color-primary; color: #fff; font-size: 13px; white-space: nowrap; }
+  .question__row button:disabled { opacity: 0.6; }
+  .question__message { color: $color-muted; font-size: 12px; }
   .question__consent { display: flex; align-items: center; gap: 6px; color: $color-muted; font-size: 11px; }
   .question__consent input { accent-color: $color-primary; }
   .error { padding: $space-xl; color: $color-red; text-align: center; }

@@ -11,6 +11,8 @@ export const PERMISSIONS = {
   CATEGORIES_ATTRIBUTES: 'categories.attributes',
   ORDERS_READ: 'orders.read',
   ORDERS_WRITE: 'orders.write',
+  REQUESTS_READ: 'requests.read',
+  REQUESTS_WRITE: 'requests.write',
   CUSTOMERS_READ: 'customers.read',
   CUSTOMERS_WRITE: 'customers.write',
   CONTENT_READ: 'content.read',
@@ -65,6 +67,14 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     permissions: [
       { code: PERMISSIONS.ORDERS_READ, label: 'Просмотр заказов' },
       { code: PERMISSIONS.ORDERS_WRITE, label: 'Изменение статусов заказов' },
+    ],
+  },
+  {
+    key: 'requests',
+    label: 'Заявки',
+    permissions: [
+      { code: PERMISSIONS.REQUESTS_READ, label: 'Просмотр заявок' },
+      { code: PERMISSIONS.REQUESTS_WRITE, label: 'Обработка заявок' },
     ],
   },
   {

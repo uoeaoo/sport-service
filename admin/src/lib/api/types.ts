@@ -179,6 +179,7 @@ export interface OrderItemView {
   price: number
   quantity: number
   total: number
+  variant?: Array<{ label: string; value: string }>
 }
 
 export interface OrderCustomer {
@@ -200,12 +201,21 @@ export interface Order {
   total: number
   deliveryIsPickup: boolean
   deliveryAddress: string | null
+  deliveryMethodName: string | null
+  paymentMethodName: string | null
+  contactName: string | null
+  contactEmail: string | null
+  contactPhone: string | null
+  isGuestOrder: boolean
+  requisites: Record<string, string> | null
   comment: string | null
   customerId: string
   customer: OrderCustomer | null
   paymentMethod: { id: string; name: string } | null
   deliveryMethod: { id: string; name: string } | null
   statusHistory: { status: string; changedAt: string }[]
+  paymentStatusHistory: { status: string; changedAt: string }[]
+  paidAt: string | null
   personalDataConsent: boolean
   personalDataConsentAt: string | null
   personalDataConsentPolicyVersion: string | null
@@ -227,6 +237,7 @@ export interface PaymentMethod {
   name: string
   isActive: boolean
   sortOrder: number
+  requiresRequisites?: boolean
 }
 
 export interface StaffUser {
@@ -363,4 +374,16 @@ export interface DeliveryRegion {
   sortOrder: number
   options: DeliveryOption[]
   pickupPoints: PickupPoint[]
+}
+
+export interface ContactRequest {
+  id: string
+  name: string
+  phone: string
+  email: string
+  message: string
+  source: 'CALLBACK' | 'PRICE_MATCH' | 'DELIVERY_CONSULT' | 'CONTACT'
+  status: 'NEW' | 'READ'
+  createdAt: string
+  readAt: string | null
 }

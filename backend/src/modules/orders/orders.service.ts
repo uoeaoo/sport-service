@@ -12,13 +12,14 @@ import {
   Model,
   Types,
 } from 'mongoose';
-import { randomInt } from 'crypto';
+import { randomInt, randomUUID } from 'crypto';
 import {
   paginate,
   offsetOf,
   type PaginatedResult,
 } from '../../common/dto/pagination.dto';
 import { finalPriceMinor } from '../catalog/catalog.mapper';
+import { hashPassword } from '../../common/utils/password.util';
 import type { AuthenticatedUser } from '../../common/types/auth.types';
 import type { RequestMeta } from '../../common/utils/request-meta.util';
 import { AuditService } from '../audit/audit.service';
@@ -41,6 +42,7 @@ import {
   type PaymentStatus,
 } from './schemas/order.schema';
 import type {
+  CreateGuestOrderDto,
   CreateOrderDto,
   QueryOrdersDto,
   UpdateOrderStatusDto,
@@ -90,16 +92,73 @@ export class OrdersService {
     private readonly loyalty: LoyaltyService,
   ) {}
 
+  /**
+   * Гостевой заказ: пользователь вводит контакты, профиль создаётся/находится
+   * автоматически по email/телефону. Автовход не выполняется — доступ к кабинету
+   * только по коду на почту.
+   */
+  async createGuest(
+    dto: CreateGuestOrderDto,
+    meta: RequestMeta,
+  ): Promise<OrderResponse> {
+    const email = dto.email.trim().toLowerCase();
+    const phone = dto.phone.trim();
+    let customer = await this.userModel
+      .findOne({ $or: [{ email }, { phone }] })
+      .exec();
+
+    if (!customer) {
+      const passwordHash = await hashPassword(randomUUID());
+      customer = await this.userModel.create({
+        role: 'CUSTOMER',
+        email,
+        phone,
+        firstName: dto.firstName.trim(),
+        lastName: dto.lastName.trim(),
+        passwordHash,
+        isActive: true,
+        emailVerifiedAt: new Date(),
+        loyaltyMember: false,
+        personalDataConsent: dto.personalDataConsent,
+        personalDataConsentAt: new Date(),
+        deliveryAddress: dto.deliveryAddress?.trim() || null,
+      });
+    } else {
+      customer.firstName = dto.firstName.trim() || customer.firstName;
+      customer.lastName = dto.lastName.trim() || customer.lastName;
+      customer.phone = phone || customer.phone;
+      if (dto.deliveryAddress?.trim()) {
+        customer.deliveryAddress = dto.deliveryAddress.trim();
+      }
+      if (!customer.isActive) customer.isActive = true;
+      if (!customer.emailVerifiedAt) customer.emailVerifiedAt = new Date();
+      await customer.save();
+    }
+
+    const actor: AuthenticatedUser = {
+      id: customer._id.toString(),
+      role: customer.role,
+    };
+    return this.create(dto, actor, meta, true);
+  }
+
   async create(
     dto: CreateOrderDto,
     actor: AuthenticatedUser,
     meta: RequestMeta,
+    guest = false,
   ): Promise<OrderResponse> {
     const customer = await this.userModel.findById(actor.id).exec();
     if (!customer) throw new BadRequestException('Клиент не найден');
 
     const delivery = await this.methods.getDelivery(dto.deliveryMethodId, true);
     const payment = await this.methods.getPayment(dto.paymentMethodId, true);
+
+    if (payment.requiresRequisites && !dto.requisites?.companyName?.trim()) {
+      throw new BadRequestException(
+        'Для оплаты по реквизитам укажите данные компании и ИНН',
+      );
+    }
 
     const address =
       dto.deliveryAddress?.trim() || customer.deliveryAddress?.trim() || null;
@@ -130,6 +189,7 @@ export class OrdersService {
       priceMinor: number;
       quantity: number;
       totalMinor: number;
+      variant: { label: string; value: string }[];
     }[] = [];
     let subtotalMinor = 0;
     let discountMinor = 0;
@@ -156,12 +216,17 @@ export class OrdersService {
       subtotalMinor += baseMinor;
       discountMinor += baseMinor - unitMinor * quantity;
 
+      const source = dto.items.find((item) => item.productId === productId);
       orderItems.push({
         product: product._id,
         name: product.name,
         priceMinor: unitMinor,
         quantity,
         totalMinor: unitMinor * quantity,
+        variant: (source?.variant ?? []).map((variant) => ({
+          label: variant.label,
+          value: variant.value,
+        })),
       });
     }
 
@@ -193,6 +258,13 @@ export class OrdersService {
             {
               number: await this.generateNumber(),
               customer: customer._id,
+              contactName:
+                [customer.lastName, customer.firstName]
+                  .filter(Boolean)
+                  .join(' ') || customer.email || 'Клиент',
+              contactEmail: customer.email ?? null,
+              contactPhone: customer.phone ?? null,
+              isGuestOrder: guest,
               items: orderItems,
               subtotalMinor,
               discountMinor,
@@ -200,6 +272,9 @@ export class OrdersService {
               totalMinor,
               paymentMethod: payment._id,
               deliveryMethod: delivery._id,
+              paymentMethodName: payment.name,
+              deliveryMethodName: delivery.name,
+              requisites: dto.requisites ?? null,
               deliveryIsPickup: delivery.isPickup,
               deliveryAddress: delivery.isPickup ? null : address,
               comment: dto.comment ?? null,
@@ -215,10 +290,34 @@ export class OrdersService {
                   changedBy: customer._id,
                 },
               ],
+              paymentStatusHistory: [
+                {
+                  status: PAYMENT_STATUSES.PENDING,
+                  changedAt: new Date(),
+                  changedBy: customer._id,
+                },
+              ],
             },
           ],
           { session },
         );
+
+        if (dto.requisites) {
+          customer.company = {
+            name: dto.requisites.companyName,
+            inn: dto.requisites.inn,
+            kpp: dto.requisites.kpp ?? '',
+            ogrn: dto.requisites.ogrn ?? '',
+            legalAddress:
+              dto.requisites.legalAddress ?? customer.legalAddress ?? '',
+            bankName: dto.requisites.bankName ?? '',
+            bik: dto.requisites.bik ?? '',
+            account: dto.requisites.account ?? '',
+          };
+          customer.legalAddress =
+            dto.requisites.legalAddress ?? customer.legalAddress ?? null;
+          await customer.save({ session });
+        }
 
         await this.products.incrementPurchases(
           orderItems.map((item) => ({
@@ -445,6 +544,12 @@ export class OrdersService {
       );
     }
     order.paymentStatus = paymentStatus;
+    if (paymentStatus === PAYMENT_STATUSES.PAID) order.paidAt = new Date();
+    order.paymentStatusHistory.push({
+      status: paymentStatus,
+      changedAt: new Date(),
+      changedBy: new Types.ObjectId(actor.id),
+    });
     await order.save();
     await order.populate(POPULATE);
 

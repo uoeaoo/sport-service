@@ -29,6 +29,7 @@ export interface PaymentMethodPayload {
   name: string;
   isActive?: boolean;
   sortOrder?: number;
+  requiresRequisites?: boolean;
 }
 
 export const ordersService = {

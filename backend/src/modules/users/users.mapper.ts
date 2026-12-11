@@ -10,6 +10,8 @@ export interface UserResponse {
   middleName: string | null;
   phone: string | null;
   deliveryAddress: string | null;
+  legalAddress?: string | null;
+  company?: Record<string, string> | null;
   isActive: boolean;
   emailVerifiedAt: Date | null;
   loyaltyMember: boolean;
@@ -35,6 +37,8 @@ export function toUserResponse(user: UserDocument): UserResponse {
     middleName: user.middleName ?? null,
     phone: user.phone ?? null,
     deliveryAddress: user.deliveryAddress ?? null,
+    legalAddress: user.legalAddress ?? null,
+    company: user.company ?? null,
     isActive: user.isActive,
     emailVerifiedAt: user.emailVerifiedAt ?? null,
     loyaltyMember: user.loyaltyMember,

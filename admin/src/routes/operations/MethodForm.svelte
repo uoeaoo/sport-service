@@ -20,6 +20,7 @@
   let price = $state(String(method?.price ?? 0));
   let isPickup = $state(method?.isPickup ?? false);
   let isActive = $state(method?.isActive ?? true);
+  let requiresRequisites = $state((method as (MethodRow & { requiresRequisites?: boolean }) | null)?.requiresRequisites ?? false);
   let sortOrder = $state(String(method?.sortOrder ?? 0));
   let saving = $state(false);
   let error = $state<string | null>(null);
@@ -53,6 +54,7 @@
           name: name.trim(),
           isActive,
           sortOrder: Number(sortOrder) || 0,
+          requiresRequisites,
         };
         if (method) await ordersService.updatePaymentMethod(method.id, payload);
         else await ordersService.createPaymentMethod(payload);
@@ -80,6 +82,12 @@
         bind:checked={isPickup}
         label="Самовывоз"
         description="Адрес доставки не запрашивается"
+      />
+    {:else}
+      <Switch
+        bind:checked={requiresRequisites}
+        label="Требуются реквизиты"
+        description="Покупатель укажет ИНН, компанию и банковские данные"
       />
     {/if}
 

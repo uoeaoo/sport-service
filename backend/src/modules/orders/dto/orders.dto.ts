@@ -1,16 +1,19 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   Equals,
   IsArray,
   IsBoolean,
+  IsEmail,
   IsIn,
   IsInt,
   IsMongoId,
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -25,6 +28,69 @@ import {
   type PaymentStatus,
 } from '../schemas/order.schema';
 
+export class OrderVariantDto {
+  @ApiProperty({ example: 'Размер' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  label!: string;
+
+  @ApiProperty({ example: 'M' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  value!: string;
+}
+
+export class OrderRequisitesDto {
+  @ApiProperty({ example: 'ООО «Ромашка»' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(300)
+  companyName!: string;
+
+  @ApiProperty({ example: '7701234567' })
+  @IsString()
+  @Matches(/^(\d{10}|\d{12})$/, { message: 'ИНН должен содержать 10 или 12 цифр' })
+  inn!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  kpp?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  ogrn?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  legalAddress?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  bankName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  bik?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  account?: string;
+}
+
 export class CreateOrderItemDto {
   @ApiProperty()
   @IsMongoId()
@@ -36,6 +102,14 @@ export class CreateOrderItemDto {
   @Min(1)
   @Max(999)
   quantity!: number;
+
+  @ApiPropertyOptional({ type: [OrderVariantDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => OrderVariantDto)
+  variant?: OrderVariantDto[];
 }
 
 export class CreateOrderDto {
@@ -78,6 +152,36 @@ export class CreateOrderDto {
       'Для оформления заказа требуется согласие на обработку персональных данных',
   })
   personalDataConsent!: boolean;
+
+  @ApiPropertyOptional({ type: OrderRequisitesDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => OrderRequisitesDto)
+  requisites?: OrderRequisitesDto;
+}
+
+export class CreateGuestOrderDto extends CreateOrderDto {
+  @ApiProperty({ example: 'Иван' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  firstName!: string;
+
+  @ApiProperty({ example: 'Иванов' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  lastName!: string;
+
+  @ApiProperty({ example: 'client@example.com' })
+  @IsEmail({}, { message: 'Некорректный email' })
+  email!: string;
+
+  @ApiProperty({ example: '+7 (999) 123-45-67' })
+  @IsString()
+  @MinLength(5)
+  @MaxLength(30)
+  phone!: string;
 }
 
 export class UpdateOrderStatusDto {
@@ -174,6 +278,11 @@ export class CreatePaymentMethodDto {
   @IsInt()
   @Min(0)
   sortOrder?: number;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  requiresRequisites?: boolean;
 }
 
 export class UpdatePaymentMethodDto extends PartialType(

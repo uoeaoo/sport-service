@@ -30,6 +30,10 @@ import { AppConfigService } from '../../config/app-config.service';
 import { AUDIT_CATEGORIES } from '../audit/schemas/audit-log.schema';
 import { LegalService } from '../legal/legal.service';
 import { LoyaltyService } from '../loyalty/loyalty.service';
+import { CodesService } from '../auth/codes.service';
+import { TokenService } from '../auth/token.service';
+import { CODE_PURPOSES } from '../auth/schemas/verification-code.schema';
+import { toUserResponse } from '../users/users.mapper';
 import { User, type UserDocument } from '../users/schemas/user.schema';
 import { MethodsService } from './methods.service';
 import { toOrderResponse, type OrderResponse } from './orders.mapper';
@@ -90,6 +94,8 @@ export class OrdersService {
     private readonly config: AppConfigService,
     private readonly legal: LegalService,
     private readonly loyalty: LoyaltyService,
+    private readonly codes: CodesService,
+    private readonly tokens: TokenService,
   ) {}
 
   /**
@@ -103,43 +109,121 @@ export class OrdersService {
   ): Promise<OrderResponse> {
     const email = dto.email.trim().toLowerCase();
     const phone = dto.phone.trim();
-    let customer = await this.userModel
-      .findOne({ $or: [{ email }, { phone }] })
-      .exec();
+    const passwordHash = await hashPassword(randomUUID());
+    // Гостевой профиль нужен только как владелец заказа до подтверждения почты.
+    // Реальные контакты храним в снимке заказа, а не в этом профиле.
+    const guest = await this.userModel.create({
+      role: 'CUSTOMER',
+      email: `guest-${randomUUID()}@guest.local`,
+      passwordHash,
+      isActive: false,
+      emailVerifiedAt: null,
+      loyaltyMember: false,
+      personalDataConsent: dto.personalDataConsent,
+      personalDataConsentAt: new Date(),
+    });
 
+    const actor: AuthenticatedUser = {
+      id: guest._id.toString(),
+      role: guest.role,
+    };
+    return this.create(dto, actor, meta, true, {
+      name: `${dto.firstName.trim()} ${dto.lastName.trim()}`.trim(),
+      email,
+      phone,
+    });
+  }
+
+  private async findOrderForClaim(number: string): Promise<OrderDocument> {
+    const order = await this.orderModel
+      .findOne({ number: number.trim() })
+      .populate(POPULATE)
+      .exec();
+    if (!order) throw new NotFoundException('Заказ не найден');
+    if (!order.isGuestOrder || !order.contactEmail) {
+      throw new BadRequestException('Заказ уже привязан к аккаунту');
+    }
+    return order;
+  }
+
+  async requestClaim(
+    number: string,
+    meta: RequestMeta,
+  ): Promise<{ message: string }> {
+    const order = await this.findOrderForClaim(number);
+    await this.codes.issueEmailCode(
+      order.contactEmail!,
+      CODE_PURPOSES.ORDER_CLAIM,
+    );
+    return { message: 'Код подтверждения отправлен на почту заказа' };
+  }
+
+  async claimOrder(
+    number: string,
+    code: string,
+    meta: RequestMeta,
+  ): Promise<{ tokens: unknown; user: unknown; order: OrderResponse }> {
+    const order = await this.findOrderForClaim(number);
+    const email = order.contactEmail!;
+    await this.codes.verifyEmailCode(email, CODE_PURPOSES.ORDER_CLAIM, code);
+
+    let customer = await this.userModel.findOne({ email }).exec();
+    const isNew = !customer;
     if (!customer) {
-      const passwordHash = await hashPassword(randomUUID());
       customer = await this.userModel.create({
         role: 'CUSTOMER',
         email,
-        phone,
-        firstName: dto.firstName.trim(),
-        lastName: dto.lastName.trim(),
-        passwordHash,
+        phone: order.contactPhone ?? null,
+        firstName: order.contactName?.split(' ')[0] ?? '',
+        passwordHash: await hashPassword(randomUUID()),
         isActive: true,
         emailVerifiedAt: new Date(),
-        loyaltyMember: false,
-        personalDataConsent: dto.personalDataConsent,
-        personalDataConsentAt: new Date(),
-        deliveryAddress: dto.deliveryAddress?.trim() || null,
+        personalDataConsent: order.personalDataConsent,
+        personalDataConsentAt: order.personalDataConsentAt ?? new Date(),
+        deliveryAddress: order.deliveryAddress ?? null,
       });
     } else {
-      customer.firstName = dto.firstName.trim() || customer.firstName;
-      customer.lastName = dto.lastName.trim() || customer.lastName;
-      customer.phone = phone || customer.phone;
-      if (dto.deliveryAddress?.trim()) {
-        customer.deliveryAddress = dto.deliveryAddress.trim();
-      }
       if (!customer.isActive) customer.isActive = true;
       if (!customer.emailVerifiedAt) customer.emailVerifiedAt = new Date();
+      if (!customer.phone && order.contactPhone)
+        customer.phone = order.contactPhone;
       await customer.save();
     }
 
-    const actor: AuthenticatedUser = {
-      id: customer._id.toString(),
-      role: customer.role,
+    const guestId = order.customer;
+    order.customer = customer._id;
+    order.isGuestOrder = false;
+    await order.save();
+    await order.populate(POPULATE);
+
+    // Гостевой профиль больше не нужен и не содержит реальных ПДн.
+    if (guestId && guestId.toString() !== customer._id.toString()) {
+      await this.userModel
+        .updateOne(
+          { _id: guestId },
+          {
+            $set: {
+              isActive: false,
+              isDeleted: true,
+              deletedAt: new Date(),
+              email: undefined,
+              phone: null,
+            },
+          },
+        )
+        .exec();
+    }
+
+    const tokens = await this.tokens.issuePair(
+      customer._id.toString(),
+      customer.role,
+      meta,
+    );
+    return {
+      tokens,
+      user: toUserResponse(customer),
+      order: toOrderResponse(order),
     };
-    return this.create(dto, actor, meta, true);
   }
 
   async create(
@@ -147,6 +231,7 @@ export class OrdersService {
     actor: AuthenticatedUser,
     meta: RequestMeta,
     guest = false,
+    contact?: { name: string; email: string; phone: string },
   ): Promise<OrderResponse> {
     const customer = await this.userModel.findById(actor.id).exec();
     if (!customer) throw new BadRequestException('Клиент не найден');
@@ -259,13 +344,14 @@ export class OrdersService {
               number: await this.generateNumber(),
               customer: customer._id,
               contactName:
+                contact?.name ||
                 [customer.lastName, customer.firstName]
                   .filter(Boolean)
                   .join(' ') ||
                 customer.email ||
                 'Клиент',
-              contactEmail: customer.email ?? null,
-              contactPhone: customer.phone ?? null,
+              contactEmail: contact?.email ?? customer.email ?? null,
+              contactPhone: contact?.phone ?? customer.phone ?? null,
               isGuestOrder: guest,
               items: orderItems,
               subtotalMinor,
@@ -340,10 +426,11 @@ export class OrdersService {
     const emailData = {
       number: createdOrder.number,
       customerName:
+        contact?.name ||
         [customer.lastName, customer.firstName].filter(Boolean).join(' ') ||
         'Клиент',
-      customerEmail: customer.email ?? undefined,
-      customerPhone: customer.phone ?? undefined,
+      customerEmail: contact?.email ?? customer.email ?? undefined,
+      customerPhone: contact?.phone ?? customer.phone ?? undefined,
       items: orderItems.map((item) => ({
         name: item.name,
         quantity: item.quantity,
@@ -372,8 +459,9 @@ export class OrdersService {
       ...meta,
     });
 
-    if (customer.email) {
-      await this.mail.sendOrderToCustomer(customer.email, emailData);
+    const recipientEmail = contact?.email ?? customer.email;
+    if (recipientEmail) {
+      await this.mail.sendOrderToCustomer(recipientEmail, emailData);
     }
     await this.mail.sendOrderToOwner(emailData);
 

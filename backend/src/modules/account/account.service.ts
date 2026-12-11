@@ -153,6 +153,7 @@ export class AccountService {
     user.legalAddress = null;
     user.company = null;
     user.isActive = false;
+    user.isDeleted = true;
     user.deletedAt = new Date();
     user.passwordHash = await hashPassword(randomUUID());
     user.personalDataConsent = false;

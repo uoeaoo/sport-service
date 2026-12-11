@@ -4,6 +4,7 @@ import { CatalogModule } from '../catalog/catalog.module';
 import { LegalModule } from '../legal/legal.module';
 import { LoyaltyModule } from '../loyalty/loyalty.module';
 import { UsersModule } from '../users/users.module';
+import { AuthModule } from '../auth/auth.module';
 import { OrdersController } from './orders.controller';
 import {
   DeliveryMethodsController,
@@ -31,6 +32,7 @@ import {
       { name: PaymentMethod.name, schema: PaymentMethodSchema },
     ]),
     UsersModule,
+    AuthModule,
     CatalogModule,
     LegalModule,
     LoyaltyModule,

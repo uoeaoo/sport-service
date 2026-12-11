@@ -1,5 +1,6 @@
 import { api } from '../api/client';
 import type {
+  AccountProfile,
   DeliveryMethodOption,
   OrderResponse,
   PaymentMethodOption,
@@ -44,6 +45,16 @@ export const checkoutService = {
     api.get<PaymentMethodOption[]>('/payment-methods'),
   createOrder: (payload: CheckoutPayload): Promise<OrderResponse> =>
     api.post<OrderResponse>('/checkout/orders', payload),
+  requestClaim: (number: string): Promise<{ message: string }> =>
+    api.post(`/checkout/orders/${encodeURIComponent(number)}/claim/request`),
+  claim: (
+    number: string,
+    code: string,
+  ): Promise<{
+    tokens: { accessToken: string; refreshToken: string };
+    user: AccountProfile;
+    order: OrderResponse;
+  }> => api.post('/checkout/orders/claim', { number, code }),
   lookupCompany: (inn: string): Promise<CompanyLookup> =>
     api.get<CompanyLookup>('/checkout/company', { inn }),
 };

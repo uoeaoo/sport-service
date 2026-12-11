@@ -162,6 +162,27 @@ export class CreateOrderDto {
   requisites?: OrderRequisitesDto;
 }
 
+export class ClaimOrderDto {
+  @ApiProperty({ example: 'ORD-20261211-0001' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  number!: string;
+
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @Matches(/^\d{6}$/, { message: 'Код состоит из 6 цифр' })
+  code!: string;
+}
+
+export class RequestOrderClaimDto {
+  @ApiProperty({ example: 'ORD-20261211-0001' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  number!: string;
+}
+
 export class CreateGuestOrderDto extends CreateOrderDto {
   @ApiProperty({ example: 'Иван' })
   @IsString()

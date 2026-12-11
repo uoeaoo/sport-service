@@ -102,6 +102,11 @@ export const authActions = {
     }
   },
 
+  setSession(tokens: { accessToken: string; refreshToken: string }, user: AccountUser): void {
+    saveTokens(tokens.accessToken, tokens.refreshToken);
+    store.set({ user, loading: false, error: null });
+  },
+
   async logout(): Promise<void> {
     clearTokens();
     store.set({ user: null, loading: false, error: null });

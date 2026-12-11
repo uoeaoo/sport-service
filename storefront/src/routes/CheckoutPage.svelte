@@ -14,6 +14,10 @@
   let error = $state<string | null>(null);
   let submitting = $state(false);
   let completedNumber = $state<string | null>(null);
+  let claimCode = $state('');
+  let claimSending = $state(false);
+  let claimMessage = $state<string | null>(null);
+  let claimError = $state<string | null>(null);
 
   let firstName = $state('');
   let lastName = $state('');
@@ -92,6 +96,33 @@
     }
   }
 
+  async function claimOrder(): Promise<void> {
+    if (!completedNumber || !claimCode.trim()) return;
+    claimSending = true;
+    claimError = null;
+    try {
+      const response = await checkoutService.claim(completedNumber, claimCode.trim());
+      authActions.setSession(response.tokens, response.user);
+      navigate('/account');
+    } catch (cause) {
+      claimError = cause instanceof Error ? cause.message : 'Не удалось подтвердить заказ';
+    } finally {
+      claimSending = false;
+    }
+  }
+
+  async function resendClaim(): Promise<void> {
+    if (!completedNumber) return;
+    claimMessage = null;
+    claimError = null;
+    try {
+      await checkoutService.requestClaim(completedNumber);
+      claimMessage = `Новый код отправлен на ${email}`;
+    } catch (cause) {
+      claimError = cause instanceof Error ? cause.message : 'Не удалось отправить код';
+    }
+  }
+
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     error = null;
@@ -145,6 +176,12 @@
       const order = await checkoutService.createOrder(payload);
       completedNumber = order.number;
       cartActions.clear();
+      try {
+        await checkoutService.requestClaim(order.number);
+        claimMessage = `Код для сохранения заказа отправлен на ${email}`;
+      } catch {
+        claimMessage = 'Заказ создан. Запросите код для сохранения заказа в кабинете.';
+      }
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Не удалось оформить заказ';
     } finally {
@@ -161,9 +198,27 @@
       <div class="success">
         <h1>Заказ оформлен</h1>
         <p>Номер заказа: <strong>{completedNumber}</strong></p>
-        <p>Копия заказа отправлена на {email}. Войти в личный кабинет можно по коду на почту.</p>
+        <p>Копия заказа отправлена на {email}.</p>
+        <div class="claim">
+          <h2>Сохранить заказ в личном кабинете</h2>
+          <p>{claimMessage ?? 'Подтвердите почту кодом — заказ привяжется к аккаунту.'}</p>
+          <div class="claim__row">
+            <input
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="Код из письма"
+              bind:value={claimCode}
+              aria-label="Код подтверждения"
+            />
+            <button class="button" type="button" disabled={claimSending || !claimCode.trim()} onclick={claimOrder}>
+              {claimSending ? 'Проверяем…' : 'Подтвердить'}
+            </button>
+          </div>
+          {#if claimError}<p class="claim__error">{claimError}</p>{/if}
+          <button class="claim__resend" type="button" onclick={resendClaim}>Отправить код ещё раз</button>
+        </div>
         <div class="success__actions">
-          <a class="button" href="/login">Войти в кабинет</a>
           <a class="button button--ghost" href="/catalog">Продолжить покупки</a>
         </div>
       </div>
@@ -310,6 +365,14 @@
   .success h1 { margin-bottom: 12px; }
   .success p { margin-bottom: 8px; color: $color-muted; font-size: 14px; }
   .success__actions { display: flex; gap: 10px; margin-top: 20px; }
+  .claim { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; padding-top: 18px; border-top: 1px solid $color-border; }
+  .claim h2 { font-size: 16px; font-weight: 600; }
+  .claim p { margin: 0; color: $color-muted; font-size: 12px; }
+  .claim__row { display: flex; gap: 8px; }
+  .claim__row input { flex: 1; height: 40px; padding: 0 10px; border: 1px solid $color-border; border-radius: 4px; }
+  .claim__row button { height: 40px; padding: 0 16px; border: 0; border-radius: 4px; background: $color-primary; color: #fff; }
+  .claim__resend { @include button-reset; align-self: flex-start; color: $color-primary; font-size: 11px; text-decoration: underline; }
+  .claim__error { color: $color-red; font-size: 12px; }
   .button { display: inline-flex; align-items: center; padding: 0 18px; height: 42px; border-radius: 4px; background: $color-primary; color: #fff; font-size: 13px; }
   .button--ghost { background: transparent; border: 1px solid $color-primary; color: $color-primary; }
   @include below(900px) { .layout { grid-template-columns: 1fr; } .summary { position: static; } }

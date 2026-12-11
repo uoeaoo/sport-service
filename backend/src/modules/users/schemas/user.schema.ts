@@ -124,6 +124,9 @@ export class User {
   @Prop({ type: CompanyInfoSchema, default: null })
   company?: CompanyInfo | null;
 
+  @Prop({ type: Boolean, default: false })
+  isDeleted!: boolean;
+
   @Prop({ type: Date, default: null })
   deletedAt?: Date | null;
 }

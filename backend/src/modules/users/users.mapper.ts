@@ -13,6 +13,7 @@ export interface UserResponse {
   legalAddress?: string | null;
   company?: Record<string, string> | null;
   isActive: boolean;
+  isDeleted?: boolean;
   emailVerifiedAt: Date | null;
   loyaltyMember: boolean;
   loyaltyCardNumber: string | null;
@@ -40,6 +41,7 @@ export function toUserResponse(user: UserDocument): UserResponse {
     legalAddress: user.legalAddress ?? null,
     company: user.company ?? null,
     isActive: user.isActive,
+    isDeleted: user.isDeleted ?? false,
     emailVerifiedAt: user.emailVerifiedAt ?? null,
     loyaltyMember: user.loyaltyMember,
     loyaltyCardNumber: user.loyaltyCardNumber ?? null,

@@ -51,7 +51,9 @@ export class OrderRequisitesDto {
 
   @ApiProperty({ example: '7701234567' })
   @IsString()
-  @Matches(/^(\d{10}|\d{12})$/, { message: 'ИНН должен содержать 10 или 12 цифр' })
+  @Matches(/^(\d{10}|\d{12})$/, {
+    message: 'ИНН должен содержать 10 или 12 цифр',
+  })
   inn!: string;
 
   @ApiPropertyOptional()

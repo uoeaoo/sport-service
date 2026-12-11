@@ -261,7 +261,9 @@ export class OrdersService {
               contactName:
                 [customer.lastName, customer.firstName]
                   .filter(Boolean)
-                  .join(' ') || customer.email || 'Клиент',
+                  .join(' ') ||
+                customer.email ||
+                'Клиент',
               contactEmail: customer.email ?? null,
               contactPhone: customer.phone ?? null,
               isGuestOrder: guest,

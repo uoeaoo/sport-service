@@ -35,7 +35,8 @@ import {
     LegalModule,
     LoyaltyModule,
   ],
-  controllers: [CheckoutController, 
+  controllers: [
+    CheckoutController,
     OrdersController,
     DeliveryMethodsController,
     PaymentMethodsController,

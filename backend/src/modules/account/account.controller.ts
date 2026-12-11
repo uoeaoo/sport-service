@@ -15,10 +15,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ROLES, type AuthenticatedUser } from '../../common/types/auth.types';
 import { requestMeta } from '../../common/utils/request-meta.util';
 import { AccountService } from './account.service';
-import {
-  ConfirmEmailChangeDto,
-  UpdateAccountDto,
-} from './dto/account.dto';
+import { ConfirmEmailChangeDto, UpdateAccountDto } from './dto/account.dto';
 
 @ApiTags('account')
 @ApiBearerAuth()

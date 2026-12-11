@@ -10,7 +10,10 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { REQUEST_SOURCES, type RequestSource } from '../schemas/contact-request.schema';
+import {
+  REQUEST_SOURCES,
+  type RequestSource,
+} from '../schemas/contact-request.schema';
 
 export class CreateContactRequestDto {
   @ApiProperty({ example: 'Иван' })

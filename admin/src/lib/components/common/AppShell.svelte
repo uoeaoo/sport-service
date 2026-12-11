@@ -68,6 +68,8 @@
 
   onMount(() => {
     void refreshRequestsUnread();
+    const timer = window.setInterval(() => void refreshRequestsUnread(), 30_000);
+    return () => window.clearInterval(timer);
   });
 
   const isAdmin = $derived($auth.user?.role === 'ADMIN');

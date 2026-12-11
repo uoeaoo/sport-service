@@ -89,10 +89,7 @@ export class AccountService {
     if (!user.email) {
       throw new BadRequestException('У аккаунта нет почты');
     }
-    await this.codes.issueEmailCode(
-      user.email,
-      CODE_PURPOSES.EMAIL_CHANGE,
-    );
+    await this.codes.issueEmailCode(user.email, CODE_PURPOSES.EMAIL_CHANGE);
     await this.audit.record({
       actor,
       action: 'account.email.change.request',
@@ -151,7 +148,7 @@ export class AccountService {
     user.lastName = '';
     user.middleName = '';
     user.phone = null;
-    user.email = null;
+    user.email = undefined;
     user.deliveryAddress = null;
     user.legalAddress = null;
     user.company = null;
@@ -161,7 +158,10 @@ export class AccountService {
     user.personalDataConsent = false;
     await user.save();
     await this.tokenModel
-      .updateMany({ userId: user._id, revokedAt: null }, { revokedAt: new Date() })
+      .updateMany(
+        { userId: user._id, revokedAt: null },
+        { revokedAt: new Date() },
+      )
       .exec();
     await this.audit.record({
       actor,

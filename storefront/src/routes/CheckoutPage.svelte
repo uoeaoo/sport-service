@@ -315,9 +315,12 @@
             <div class="summary__row"><span>Товары</span><span>{formatPrice(itemsTotal)}</span></div>
             <div class="summary__row"><span>Доставка</span><span>{deliveryCost ? formatPrice(deliveryCost) : 'Бесплатно'}</span></div>
             <div class="summary__total"><span>Итого</span><strong>{formatPrice(total)}</strong></div>
-            <button type="submit" disabled={submitting}>
+            <button type="submit" disabled={submitting || !consent}>
               {submitting ? 'Оформляем…' : 'Подтвердить заказ'}
             </button>
+            {#if !consent}
+              <p class="consent-hint">Отметьте согласие на обработку персональных данных, чтобы оформить заказ.</p>
+            {/if}
           </aside>
         </form>
       {/if}
@@ -359,7 +362,8 @@
   .summary__total { padding-top: 10px; border-top: 1px solid $color-border; font-size: 14px; }
   .summary__total strong { font-size: 20px; }
   .summary button { @include button-reset; height: 46px; border-radius: 4px; background: $color-primary; color: #fff; font-size: 14px; }
-  .summary button:disabled { opacity: 0.6; }
+  .summary button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .consent-hint { color: $color-muted; font-size: 11px; line-height: 1.4; }
   .error { color: $color-red; font-size: 13px; }
   .success { max-width: 620px; padding: $space-xl; border-radius: 12px; background: $color-bg-soft; }
   .success h1 { margin-bottom: 12px; }

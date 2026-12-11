@@ -141,7 +141,7 @@
       </div>
 
       <div class="footer__legal">
-        <a href="/catalog?legal=1">Политика конфиденциальности</a>
+        <a href="/legal">Юридическая информация</a>
         <span class="footer__muted">© {new Date().getFullYear()} Спорт Сервис</span>
       </div>
     </div>

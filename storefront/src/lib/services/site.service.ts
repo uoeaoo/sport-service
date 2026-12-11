@@ -3,6 +3,8 @@ import type {
   BannerSlide,
   DeliveryRegion,
   FaqItem,
+  LegalDocument,
+  LegalDocumentListItem,
   Promotion,
   SiteSettings,
 } from '../api/types';
@@ -13,4 +15,8 @@ export const siteService = {
   settings: (): Promise<SiteSettings> => api.get<SiteSettings>('/site/settings'),
   delivery: (): Promise<DeliveryRegion[]> => api.get<DeliveryRegion[]>('/site/delivery'),
   promotions: (): Promise<Promotion[]> => api.get<Promotion[]>('/catalog/promotions'),
+  legal: (): Promise<LegalDocumentListItem[]> =>
+    api.get<LegalDocumentListItem[]>('/catalog/legal'),
+  legalDocument: (slug: string): Promise<LegalDocument> =>
+    api.get<LegalDocument>(`/catalog/legal/${encodeURIComponent(slug)}`),
 };

@@ -20,7 +20,7 @@ import { Product, ProductSchema } from './schemas/product.schema';
 
 const ALLOWED_FILE_TYPES =
   /^(image\/(png|jpe?g|webp|gif|avif)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/;
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 // Расширение берём из mimetype, а не из имени файла: иначе можно прислать
 // «картинку» с именем x.html и получить HTML на домене магазина.

@@ -502,17 +502,21 @@ export class ProductsService {
     if (dto.images !== undefined) update.images = dto.images;
 
     if (dto.categoryId !== undefined || dto.subcategoryId !== undefined) {
+      const nextCategoryId = dto.categoryId ?? product.category.toString();
+      const categoryChanged = nextCategoryId !== product.category.toString();
       const pair = await this.categories.assertPair(
-        dto.categoryId ?? product.category.toString(),
+        nextCategoryId,
         dto.subcategoryId ?? product.subcategory.toString(),
       );
       update.category = pair.category._id;
       update.subcategory = pair.subcategory._id;
 
-      // Параметры привязаны к категории: при смене категории их нужно заполнить заново.
-      if (dto.attributes === undefined) update.attributes = [];
-      if (dto.variantAttributes === undefined) update.variantAttributes = [];
-      update.variantPrices = [];
+      // Параметры привязаны к категории: сбрасываем их только при реальной смене.
+      if (categoryChanged) {
+        if (dto.attributes === undefined) update.attributes = [];
+        if (dto.variantAttributes === undefined) update.variantAttributes = [];
+        update.variantPrices = [];
+      }
     }
 
     this.assertCatalogFields(

@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import { fileURLToPath, URL } from 'node:url'
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url))
+const proxyTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:3000'
 
 export default defineConfig({
   plugins: [svelte()],
@@ -26,8 +27,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5174,
     proxy: {
-      '/api': { target: 'http://localhost:3000', changeOrigin: true },
-      '/uploads': { target: 'http://localhost:3000', changeOrigin: true },
+      '/api': { target: proxyTarget, changeOrigin: true },
+      '/uploads': { target: proxyTarget, changeOrigin: true },
     },
   },
 })

@@ -80,6 +80,21 @@
     categoryAttributes.find((attribute) => attribute.affectsPrice) ?? null,
   );
 
+  function ensurePriceValues(attributeKey: string, values: string[]): void {
+    const next = { ...variantPrices };
+    for (const value of values) {
+      const key = `${attributeKey}:${value}`;
+      if (next[key] === undefined) next[key] = '';
+    }
+    variantPrices = next;
+  }
+
+  for (const attribute of categoryAttributes) {
+    if (attribute.affectsPrice) {
+      ensurePriceValues(attribute.key, variantValues[attribute.key] ?? []);
+    }
+  }
+
   const statusOptions = [
     { value: 'ACTIVE', label: 'Активен' },
     { value: 'INACTIVE', label: 'Скрыт' },
@@ -290,6 +305,7 @@
                 onchange={(event) => {
                   if (event.currentTarget.checked) {
                     variantValues = { ...variantValues, [attribute.key]: [...attribute.values] };
+                    if (attribute.affectsPrice) ensurePriceValues(attribute.key, attribute.values);
                   } else {
                     const next = { ...variantValues };
                     delete next[attribute.key];
@@ -312,12 +328,11 @@
                       checked={(variantValues[attribute.key] ?? []).includes(value)}
                       onchange={(event) => {
                         const values = variantValues[attribute.key] ?? [];
-                        variantValues = {
-                          ...variantValues,
-                          [attribute.key]: event.currentTarget.checked
-                            ? [...values, value]
-                            : values.filter((item) => item !== value),
-                        };
+                        const nextValues = event.currentTarget.checked
+                          ? [...values, value]
+                          : values.filter((item) => item !== value);
+                        variantValues = { ...variantValues, [attribute.key]: nextValues };
+                        if (attribute.affectsPrice) ensurePriceValues(attribute.key, nextValues);
                       }}
                     />
                     {value}

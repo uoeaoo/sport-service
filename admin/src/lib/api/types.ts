@@ -383,7 +383,10 @@ export interface ContactRequest {
   email: string
   message: string
   source: 'CALLBACK' | 'PRICE_MATCH' | 'DELIVERY_CONSULT' | 'CONTACT'
-  status: 'NEW' | 'READ'
+  sourcePage: string
+  status: 'NEW' | 'IN_PROGRESS' | 'DONE' | 'READ'
+  comment: string
+  statusHistory: { status: string; comment: string; changedAt: string | null }[]
   createdAt: string
   readAt: string | null
 }

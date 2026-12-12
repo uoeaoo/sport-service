@@ -21,6 +21,7 @@
     { key: 'category', label: 'Категория', align: 'center' as const },
     { key: 'action', label: 'Действие' },
     { key: 'entity', label: 'Объект' },
+    { key: 'details', label: 'Детали' },
     { key: 'ip', label: 'IP', align: 'right' as const },
   ];
 
@@ -173,6 +174,15 @@
           <Badge tone={toneFor(row.action)} size="sm">{row.action}</Badge>
         {:else if column.key === 'entity'}
           <span class="muted">{row.entity ?? '—'}</span>
+        {:else if column.key === 'details'}
+          {#if row.meta || row.userAgent}
+            <details class="details">
+              <summary>Показать</summary>
+              <pre>{JSON.stringify({ meta: row.meta, userAgent: row.userAgent }, null, 2)}</pre>
+            </details>
+          {:else}
+            <span class="muted">—</span>
+          {/if}
         {:else if column.key === 'ip'}
           <span class="mono muted">{row.ip ?? '—'}</span>
         {/if}
@@ -225,5 +235,22 @@
   .mono {
     font-family: ui-monospace, sfmono-regular, 'SF Mono', menlo, monospace;
     font-size: 12px;
+  }
+
+  .details summary {
+    color: $color-brand;
+    cursor: pointer;
+    font-size: 12px;
+  }
+
+  .details pre {
+    max-width: 420px;
+    margin-top: 6px;
+    padding: 8px;
+    overflow: auto;
+    border-radius: 4px;
+    background: #f5f7fa;
+    font-size: 11px;
+    white-space: pre-wrap;
   }
 </style>

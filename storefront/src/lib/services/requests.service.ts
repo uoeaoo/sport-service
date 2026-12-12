@@ -5,6 +5,7 @@ export interface ContactRequestPayload {
   phone: string;
   email?: string;
   message?: string;
+  sourcePage?: string;
   source: 'CALLBACK' | 'PRICE_MATCH' | 'DELIVERY_CONSULT' | 'CONTACT';
   personalDataConsent: true;
 }

@@ -76,7 +76,7 @@
             <span
               class="hero__badge"
               style:color={slide.badgeTextColor}
-              style:background={slide.badgeBackgroundColor}
+              style:background={slide.badgeBackgroundColor === 'transparent' ? 'transparent' : slide.badgeBackgroundColor}
               style:border-color={slide.badgeBorderColor || 'transparent'}
             >
               {slide.badgeText}

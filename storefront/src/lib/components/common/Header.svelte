@@ -34,7 +34,6 @@
     { href: '/catalog', label: 'Каталог' },
     { href: '/catalog?type=accessories', label: 'Аксессуары' },
     { href: '/catalog?type=parts', label: 'Запчасти' },
-    { href: '/catalog?type=service', label: 'Сервис' },
     { href: '/about', label: 'Сотрудничество' },
   ];
 
@@ -42,7 +41,6 @@
     { href: '/promotions', label: 'Акции' },
     { href: '/delivery', label: 'Доставка и оплата' },
     { href: '/catalog?wholesale=1', label: 'Под заказ/опт' },
-    { href: '/catalog?service=1', label: 'Сервисный центр' },
     { href: '/about', label: 'О магазине' },
     { href: '/contacts', label: 'Контакты' },
   ];
@@ -164,8 +162,7 @@
 <header class="header">
   <div class="header__top">
     <div class="container header__top-inner">
-      <nav class="header__top-links" aria-label="Сервисы">
-        <a href="/catalog?service=1">Сервис</a>
+      <nav class="header__top-links" aria-label="Быстрые ссылки">
         <a href="/catalog?type=cooperation">Сотрудничество</a>
         <button class="header__top-link" type="button" onclick={() => (callbackOpen = true)}>Заказать звонок</button>
       </nav>

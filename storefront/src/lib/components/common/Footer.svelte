@@ -93,7 +93,6 @@
         <ul>
           <li><a href="/promotions">Акции</a></li>
           <li><a href="/delivery">Доставка и оплата</a></li>
-          <li><a href="/catalog?service=1">Сервисный центр</a></li>
           <li><a href="/about">О магазине</a></li>
           <li><a href="/contacts">Контакты</a></li>
         </ul>

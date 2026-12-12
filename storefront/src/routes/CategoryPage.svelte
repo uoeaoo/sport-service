@@ -21,6 +21,7 @@
   let minPrice = $state('');
   let maxPrice = $state('');
   let sort = $state<'new' | 'popular' | 'price_asc' | 'price_desc'>('new');
+  let discount = $state<'' | 'only' | 'without'>('');
   let page = $state(1);
   let pages = $state(1);
   let total = $state(0);
@@ -46,6 +47,7 @@
         filters: Object.keys(filters).length ? JSON.stringify(filters) : undefined,
         minPrice: minPrice !== '' ? Number(minPrice) : undefined,
         maxPrice: maxPrice !== '' ? Number(maxPrice) : undefined,
+        discount: discount || undefined,
       });
       if (current !== token) return;
       products = response.items;
@@ -67,6 +69,8 @@
         : 'new';
     minPrice = params.get('minPrice') ?? '';
     maxPrice = params.get('maxPrice') ?? '';
+    const nextDiscount = params.get('discount');
+    discount = nextDiscount === 'only' || nextDiscount === 'without' ? nextDiscount : '';
     const rawFilters = params.get('filters');
     selected = {};
     if (rawFilters) {
@@ -95,6 +99,7 @@
     if (Object.keys(filters).length) params.set('filters', JSON.stringify(filters));
     if (minPrice !== '') params.set('minPrice', minPrice);
     if (maxPrice !== '') params.set('maxPrice', maxPrice);
+    if (discount) params.set('discount', discount);
     if (sort !== 'new') params.set('sort', sort);
     if (page > 1) params.set('page', String(page));
     const query = params.toString();
@@ -146,6 +151,7 @@
     selected = {};
     minPrice = '';
     maxPrice = '';
+    discount = '';
     page = 1;
     syncQuery();
     void loadProducts();
@@ -188,6 +194,24 @@
             <span class="filters__title">Фильтр</span>
             <button class="link" type="button" onclick={reset}>Сбросить</button>
           </div>
+
+          <section class="filters__group">
+            <span class="filters__label">Скидки</span>
+            <select
+              class="filters__select"
+              value={discount}
+              onchange={(event) => {
+                discount = event.currentTarget.value as typeof discount;
+                page = 1;
+                syncQuery();
+                void loadProducts();
+              }}
+            >
+              <option value="">Все товары</option>
+              <option value="only">Только со скидкой</option>
+              <option value="without">Без скидки</option>
+            </select>
+          </section>
 
           <section class="filters__group">
             <span class="filters__label">Цена, ₽</span>
@@ -279,6 +303,7 @@
   .filters__price { display: flex; align-items: center; gap: 8px; }
   .filters__price input { width: 100%; height: 36px; padding: 0 10px; border: 1px solid $color-border; border-radius: $radius-sm; font: inherit; font-size: 13px; }
   .filters__price input:focus { outline: none; border-color: $color-primary; }
+  .filters__select { height: 36px; padding: 0 10px; border: 1px solid $color-border; border-radius: $radius-sm; background: $color-white; font: inherit; font-size: 13px; }
   .filters__apply { @include button-reset; height: 36px; border-radius: $radius-sm; background: $color-bg-soft; font-size: 13px; }
   .filters__apply:hover { background: $color-primary; color: $color-white; }
   .filters__check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }

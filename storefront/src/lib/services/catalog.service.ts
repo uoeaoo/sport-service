@@ -16,6 +16,7 @@ export interface ProductsQuery {
   filters?: string;
   minPrice?: number;
   maxPrice?: number;
+  discount?: 'only' | 'without';
 }
 
 export const catalogService = {
@@ -32,6 +33,7 @@ export const catalogService = {
       filters: query.filters,
       minPrice: query.minPrice,
       maxPrice: query.maxPrice,
+      discount: query.discount,
     }),
 
   search: (query: string): Promise<SearchSuggestions> =>

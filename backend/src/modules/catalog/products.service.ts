@@ -76,6 +76,15 @@ export class ProductsService {
       ];
     }
 
+    if (query.discount === 'only') {
+      filter.discountPercent = { $gt: 0 };
+    } else if (query.discount === 'without') {
+      filter.$and = [
+        ...((filter.$and as unknown[]) ?? []),
+        { $or: [{ discountPercent: null }, { discountPercent: { $lte: 0 } }] },
+      ];
+    }
+
     if (query.filters) {
       let parsed: unknown;
       try {

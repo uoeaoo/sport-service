@@ -60,6 +60,11 @@ export class QueryProductsDto extends PaginationQueryDto {
   @Min(0)
   maxPrice?: number;
 
+  @ApiPropertyOptional({ enum: ['only', 'without'], description: 'Только со скидкой или без' })
+  @IsOptional()
+  @IsIn(['only', 'without'])
+  discount?: 'only' | 'without';
+
   @ApiPropertyOptional({ enum: PRODUCT_SORTS })
   @IsOptional()
   @IsIn(PRODUCT_SORTS)

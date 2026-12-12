@@ -126,6 +126,7 @@ export class OrdersService {
     const actor: AuthenticatedUser = {
       id: guest._id.toString(),
       role: guest.role,
+      permissions: [],
     };
     return this.create(dto, actor, meta, true, {
       name: `${dto.firstName.trim()} ${dto.lastName.trim()}`.trim(),
@@ -146,10 +147,7 @@ export class OrdersService {
     return order;
   }
 
-  async requestClaim(
-    number: string,
-    meta: RequestMeta,
-  ): Promise<{ message: string }> {
+  async requestClaim(number: string): Promise<{ message: string }> {
     const order = await this.findOrderForClaim(number);
     await this.codes.issueEmailCode(
       order.contactEmail!,
@@ -168,7 +166,6 @@ export class OrdersService {
     await this.codes.verifyEmailCode(email, CODE_PURPOSES.ORDER_CLAIM, code);
 
     let customer = await this.userModel.findOne({ email }).exec();
-    const isNew = !customer;
     if (!customer) {
       customer = await this.userModel.create({
         role: 'CUSTOMER',

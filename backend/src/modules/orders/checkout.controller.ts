@@ -6,11 +6,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { requestMeta } from '../../common/utils/request-meta.util';
 import { CheckoutService } from './checkout.service';
 import { OrdersService } from './orders.service';
-import {
-  ClaimOrderDto,
-  CreateGuestOrderDto,
-  RequestOrderClaimDto,
-} from './dto/orders.dto';
+import { ClaimOrderDto, CreateGuestOrderDto } from './dto/orders.dto';
 
 @ApiTags('checkout')
 @Public()
@@ -31,8 +27,8 @@ export class CheckoutController {
   @Post('orders/:number/claim/request')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Запросить код привязки гостевого заказа' })
-  requestClaim(@Param('number') number: string, @Req() request: Request) {
-    return this.orders.requestClaim(number, requestMeta(request));
+  requestClaim(@Param('number') number: string) {
+    return this.orders.requestClaim(number);
   }
 
   @Post('orders/claim')

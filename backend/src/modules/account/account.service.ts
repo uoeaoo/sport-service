@@ -147,9 +147,9 @@ export class AccountService {
     user.firstName = 'Удалён';
     user.lastName = '';
     user.middleName = '';
-    user.phone = null;
+    user.phone = undefined;
     user.email = undefined;
-    user.deliveryAddress = null;
+    user.deliveryAddress = undefined;
     user.legalAddress = null;
     user.company = null;
     user.isActive = false;

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { AppConfigService } from '../../config/app-config.service';
 
-interface CompanyLookupResult {
+export interface CompanyLookupResult {
   found: boolean;
   source: 'dadata' | 'manual';
   requiresManual: boolean;

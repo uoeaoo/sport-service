@@ -11,7 +11,7 @@ export interface UserResponse {
   phone: string | null;
   deliveryAddress: string | null;
   legalAddress?: string | null;
-  company?: Record<string, string> | null;
+  company?: Record<string, unknown> | null;
   isActive: boolean;
   isDeleted?: boolean;
   emailVerifiedAt: Date | null;

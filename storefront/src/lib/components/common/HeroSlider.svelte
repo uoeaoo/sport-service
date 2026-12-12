@@ -234,8 +234,8 @@
   .hero__button {
     display: inline-flex;
     align-items: center;
-    height: clamp(44px, 4vw, 58px);
-    padding: 0 clamp(20px, 1.9vw, 28px);
+    height: clamp(38px, 3.2vw, 48px);
+    padding: 0 clamp(16px, 1.6vw, 22px);
     border: 1px solid transparent;
     border-radius: $radius-sm;
     font-weight: 500;

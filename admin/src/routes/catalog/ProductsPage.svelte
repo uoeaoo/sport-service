@@ -26,6 +26,7 @@
   const columns = [
     { key: 'image', label: '', width: '64px' },
     { key: 'name', label: 'Товар' },
+    { key: 'sku', label: 'Артикул', width: '130px' },
     { key: 'category', label: 'Категория' },
     { key: 'price', label: 'Цена', align: 'right' as const },
     { key: 'stock', label: 'Остаток', align: 'right' as const },
@@ -218,6 +219,8 @@
             </span>
           {/if}
         </div>
+      {:else if column.key === 'sku'}
+        <span class="sku">{row.sku ?? '—'}</span>
       {:else if column.key === 'category'}
         <div class="category">
           <span>{row.category?.name ?? '—'}</span>
@@ -331,6 +334,7 @@
     gap: 4px;
   }
 
+  .sku { color: $color-text-muted; font-size: 12px; }
   .name__slug {
     color: $color-text-muted;
     font-size: 12px;

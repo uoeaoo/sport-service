@@ -287,8 +287,15 @@ export class AuthService {
     await this.codes.verifyEmailCode(email, CODE_PURPOSES.LOGIN, dto.code);
 
     const user = await this.users.findByEmail(email);
-    if (!user || user.role !== ROLES.CUSTOMER) {
-      throw new UnauthorizedException('Не удалось войти');
+    if (!user) {
+      throw new UnauthorizedException(
+        'Аккаунт с этой почтой не найден. Оформите заказ или зарегистрируйтесь.',
+      );
+    }
+    if (user.role !== ROLES.CUSTOMER) {
+      throw new UnauthorizedException(
+        'Эта почта используется как аккаунт сотрудника. Для кабинета покупателя укажите другую почту.',
+      );
     }
 
     this.assertCustomerCanLogin(user);

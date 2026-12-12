@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import Skeleton from '../lib/components/base/Skeleton.svelte';
   import { siteService } from '../lib/services/site.service';
   import { formatDate } from '../lib/utils/format';
@@ -16,7 +15,10 @@
   let loading = $state(true);
   let error = $state<string | null>(null);
 
-  onMount(async () => {
+  let loadToken = 0;
+
+  async function load(): Promise<void> {
+    const token = ++loadToken;
     loading = true;
     error = null;
     try {
@@ -24,14 +26,22 @@
         siteService.legal(),
         siteService.legalDocument(slug),
       ]);
+      if (token !== loadToken) return;
       documents = list;
       documentData = current;
       document.title = `${current.title} — Спорт Сервис`;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Не удалось загрузить документ';
+      if (token === loadToken) {
+        error = cause instanceof Error ? cause.message : 'Не удалось загрузить документ';
+      }
     } finally {
-      loading = false;
+      if (token === loadToken) loading = false;
     }
+  }
+
+  $effect(() => {
+    void slug;
+    void load();
   });
 </script>
 

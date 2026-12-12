@@ -37,7 +37,7 @@ export class UploadsController {
       properties: { file: { type: 'string', format: 'binary' } },
     },
   })
-  @ApiOperation({ summary: 'Загрузка изображения товара/обложки (до 5 МБ)' })
+  @ApiOperation({ summary: 'Загрузка изображения товара/обложки (до 25 МБ)' })
   upload(@UploadedFile() file?: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException('Файл не передан. Ожидается поле «file»');
@@ -94,7 +94,7 @@ export class UploadsController {
   })
   @ApiOperation({
     summary:
-      'Загрузка изображения баннера: минимум 1440×450, конвертация в WebP (до 5 МБ)',
+      'Загрузка изображения баннера: минимум 1440×450, конвертация в WebP (до 25 МБ)',
   })
   async uploadBanner(@UploadedFile() file?: Express.Multer.File) {
     if (!file) {
@@ -126,7 +126,7 @@ export class UploadsController {
           fit: 'inside',
           withoutEnlargement: true,
         })
-        .webp({ quality: 82 })
+        .webp({ quality: 90 })
         .toFile(outputPath);
 
       const output = await sharp(outputPath).metadata();

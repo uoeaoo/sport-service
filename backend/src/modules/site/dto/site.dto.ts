@@ -22,6 +22,8 @@ import { SOCIAL_ICONS, type SocialIcon } from '../schemas/site-settings.schema';
 
 const HEX_COLOR = /^(?:#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$/;
 const OPTIONAL_HEX_COLOR = /^(?:#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})?$/;
+const BADGE_BACKGROUND_COLOR =
+  /^(?:#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|transparent)?$/;
 const LINK = /^(?:\/(?!\/)[^\s]*|https?:\/\/[^\s]+)$/;
 const IMAGE_URL = /^(?:https?:\/\/\S+|\/uploads\/\S+)$/;
 
@@ -85,9 +87,12 @@ export class CreateBannerDto {
   @Matches(HEX_COLOR)
   badgeTextColor?: string;
 
-  @ApiPropertyOptional({ example: '#2F6DB9' })
+  @ApiPropertyOptional({
+    example: '#2F6DB9',
+    description: 'HEX или transparent',
+  })
   @IsOptional()
-  @Matches(HEX_COLOR)
+  @Matches(BADGE_BACKGROUND_COLOR)
   badgeBackgroundColor?: string;
 
   @ApiPropertyOptional({ example: '#FFFFFF' })

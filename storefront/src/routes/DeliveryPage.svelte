@@ -46,6 +46,7 @@
         phone: consultPhone.trim(),
         message: 'Просьба проконсультировать по доставке и оплате',
         source: 'DELIVERY_CONSULT',
+        sourcePage: '/delivery',
         personalDataConsent: true,
       });
       consultMessage = 'Спасибо! Менеджер свяжется с вами.';

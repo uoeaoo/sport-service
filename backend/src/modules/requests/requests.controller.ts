@@ -21,6 +21,7 @@ import { RequestsService } from './requests.service';
 import {
   CreateContactRequestDto,
   QueryContactRequestsDto,
+  UpdateContactRequestDto,
 } from './dto/contact-request.dto';
 
 @ApiTags('requests')
@@ -65,5 +66,16 @@ export class AdminRequestsController {
   @RequirePermissions(PERMISSIONS.REQUESTS_WRITE)
   read(@Param('id') id: string, @CurrentUser() actor: AuthenticatedUser) {
     return this.requests.markRead(id, actor);
+  }
+
+  @Patch(':id')
+  @RequirePermissions(PERMISSIONS.REQUESTS_WRITE)
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateContactRequestDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.requests.update(id, dto, actor, requestMeta(request));
   }
 }

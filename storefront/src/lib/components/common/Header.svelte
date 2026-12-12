@@ -114,6 +114,7 @@
         name: callbackName.trim() || 'Клиент',
         phone: callbackPhone.trim(),
         source: 'CALLBACK',
+        sourcePage: location.pathname,
         personalDataConsent: true,
       });
       callbackDone = true;

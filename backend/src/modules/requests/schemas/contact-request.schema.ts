@@ -13,7 +13,13 @@ export const REQUEST_SOURCES = {
 export type RequestSource =
   (typeof REQUEST_SOURCES)[keyof typeof REQUEST_SOURCES];
 
-export const REQUEST_STATUSES = { NEW: 'NEW', READ: 'READ' } as const;
+export const REQUEST_STATUSES = {
+  NEW: 'NEW',
+  IN_PROGRESS: 'IN_PROGRESS',
+  DONE: 'DONE',
+  // Старый статус до появления «в работе» — оставляем для чтения старых заявок.
+  READ: 'READ',
+} as const;
 export type RequestStatus =
   (typeof REQUEST_STATUSES)[keyof typeof REQUEST_STATUSES];
 
@@ -30,6 +36,9 @@ export class ContactRequest {
 
   @Prop({ type: String, default: '', trim: true })
   message?: string;
+
+  @Prop({ type: String, default: '', trim: true, maxlength: 300 })
+  sourcePage?: string;
 
   @Prop({
     type: String,
@@ -49,6 +58,27 @@ export class ContactRequest {
 
   @Prop({ type: Boolean, default: false })
   personalDataConsent!: boolean;
+
+  @Prop({ type: String, default: '', trim: true, maxlength: 1000 })
+  comment?: string;
+
+  @Prop({
+    type: [
+      {
+        status: { type: String, enum: Object.values(REQUEST_STATUSES) },
+        comment: { type: String, default: '' },
+        changedAt: { type: Date, default: Date.now },
+        changedBy: { type: Types.ObjectId, ref: 'User', default: null },
+      },
+    ],
+    default: [],
+  })
+  statusHistory?: {
+    status: RequestStatus;
+    comment?: string;
+    changedAt?: Date;
+    changedBy?: Types.ObjectId | null;
+  }[];
 
   @Prop({ type: Date, default: null })
   readAt?: Date | null;

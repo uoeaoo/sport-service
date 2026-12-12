@@ -42,6 +42,12 @@ export class CreateContactRequestDto {
   @IsIn(Object.values(REQUEST_SOURCES))
   source!: RequestSource;
 
+  @ApiPropertyOptional({ example: '/contacts' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  sourcePage?: string;
+
   @ApiProperty({ example: true })
   @IsBoolean()
   @Equals(true, { message: 'Требуется согласие на обработку данных' })
@@ -49,8 +55,21 @@ export class CreateContactRequestDto {
 }
 
 export class QueryContactRequestsDto {
-  @ApiPropertyOptional({ enum: ['NEW', 'READ'] })
+  @ApiPropertyOptional({ enum: ['NEW', 'IN_PROGRESS', 'DONE'] })
   @IsOptional()
-  @IsIn(['NEW', 'READ'])
-  status?: 'NEW' | 'READ';
+  @IsIn(['NEW', 'IN_PROGRESS', 'DONE'])
+  status?: 'NEW' | 'IN_PROGRESS' | 'DONE';
+}
+
+export class UpdateContactRequestDto {
+  @ApiPropertyOptional({ enum: ['NEW', 'IN_PROGRESS', 'DONE'] })
+  @IsOptional()
+  @IsIn(['NEW', 'IN_PROGRESS', 'DONE'])
+  status?: 'NEW' | 'IN_PROGRESS' | 'DONE';
+
+  @ApiPropertyOptional({ example: 'Перезвонили, ждём подтверждения' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  comment?: string;
 }

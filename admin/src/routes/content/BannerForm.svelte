@@ -25,7 +25,12 @@
   let textColor = $state(banner?.textColor ?? '#FFFFFF');
   let badgeText = $state(banner?.badgeText ?? '');
   let badgeTextColor = $state(banner?.badgeTextColor ?? '#FFFFFF');
-  let badgeBackgroundColor = $state(banner?.badgeBackgroundColor ?? '#2F6DB9');
+  let badgeBackgroundColor = $state(
+    banner?.badgeBackgroundColor && banner.badgeBackgroundColor !== 'transparent'
+      ? banner.badgeBackgroundColor
+      : '#2F6DB9',
+  );
+  let badgeTransparent = $state(banner?.badgeBackgroundColor === 'transparent');
   let badgeBorderColor = $state(banner?.badgeBorderColor ?? '');
   let buttons = $state<BannerButton[]>(banner?.buttons ?? []);
   let isActive = $state(banner?.isActive ?? true);
@@ -95,7 +100,7 @@
         textColor,
         badgeText: badgeText.trim(),
         badgeTextColor,
-        badgeBackgroundColor,
+        badgeBackgroundColor: badgeTransparent ? 'transparent' : badgeBackgroundColor,
         badgeBorderColor,
         buttons: buttons.map((button) => ({
           label: button.label.trim(),
@@ -160,10 +165,13 @@
       <div class="grid grid--colors">
         <ColorInput label="Цвет заголовка" bind:value={textColor} />
         <ColorInput label="Цвет текста бейджа" bind:value={badgeTextColor} />
-        <ColorInput label="Фон бейджа" bind:value={badgeBackgroundColor} />
+        {#if !badgeTransparent}
+          <ColorInput label="Фон бейджа" bind:value={badgeBackgroundColor} />
+        {/if}
         <ColorInput label="Рамка бейджа" bind:value={badgeBorderColor} />
       </div>
       <Input label="Текст бейджа" bind:value={badgeText} placeholder="Например, Новинка" />
+      <Switch label="Прозрачный фон бейджа" bind:checked={badgeTransparent} />
     </section>
 
     <section class="block">

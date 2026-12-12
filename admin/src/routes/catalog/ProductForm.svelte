@@ -8,6 +8,7 @@
   import Image from '../../lib/components/base/Image.svelte';
   import Icon from '../../lib/components/base/Icon.svelte';
   import Alert from '../../lib/components/common/Alert.svelte';
+  import { ApiError } from '../../lib/api/client';
   import { catalogService } from '../../lib/services/catalog.service';
   import type { CategoryNode, Product, ProductStatus } from '../../lib/api/types';
 
@@ -217,7 +218,11 @@
       else await catalogService.createProduct(payload);
       onSaved();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Не удалось сохранить товар';
+      if (cause instanceof ApiError && cause.status === 404) {
+        error = 'Товар не найден. Список, вероятно, устарел — обновите страницу и попробуйте снова.';
+      } else {
+        error = cause instanceof Error ? cause.message : 'Не удалось сохранить товар';
+      }
     } finally {
       saving = false;
     }

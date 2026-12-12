@@ -126,6 +126,7 @@ export interface Article {
   content: string
   shortDescription: string | null
   coverUrl: string | null
+  previewImageUrl: string | null
   isPublished: boolean
   recommendedProducts: ArticleProductRef[]
   createdAt?: string

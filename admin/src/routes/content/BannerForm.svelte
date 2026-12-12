@@ -8,7 +8,8 @@
   import Alert from '../../lib/components/common/Alert.svelte';
   import Icon from '../../lib/components/base/Icon.svelte';
   import { siteService } from '../../lib/services/site.service';
-  import type { BannerButton, BannerSlide } from '../../lib/api/types';
+  import { catalogService } from '../../lib/services/catalog.service';
+  import type { BannerButton, BannerSlide, CategoryNode } from '../../lib/api/types';
 
   interface Props {
     banner?: BannerSlide | null;
@@ -33,6 +34,14 @@
   let badgeTransparent = $state(banner?.badgeBackgroundColor === 'transparent');
   let badgeBorderColor = $state(banner?.badgeBorderColor ?? '');
   let buttons = $state<BannerButton[]>(banner?.buttons ?? []);
+  let categories = $state<CategoryNode[]>([]);
+  let linkCategoryId = $state('');
+  let linkFilters = $state<Record<string, string[]>>({});
+  let linkSort = $state('new');
+  const linkCategory = $derived(categories.find((item) => item.id === linkCategoryId) ?? null);
+  const linkAttributes = $derived(
+    (linkCategory?.attributes ?? []).filter((attribute) => attribute.isFilterable),
+  );
   let isActive = $state(banner?.isActive ?? true);
   let sortOrder = $state(String(banner?.sortOrder ?? 0));
 
@@ -54,6 +63,43 @@
 
   function removeButton(index: number): void {
     buttons = buttons.filter((_, position) => position !== index);
+  }
+
+  $effect(() => {
+    if (categories.length === 0) {
+      void catalogService
+        .categories()
+        .then((list) => (categories = list))
+        .catch(() => undefined);
+    }
+  });
+
+  function toggleLinkFilter(key: string, value: string): void {
+    const values = linkFilters[key] ?? [];
+    linkFilters = {
+      ...linkFilters,
+      [key]: values.includes(value)
+        ? values.filter((item) => item !== value)
+        : [...values, value],
+    };
+  }
+
+  function catalogHref(): string {
+    if (!linkCategory) return '';
+    const params = new URLSearchParams();
+    const filters = Object.fromEntries(
+      Object.entries(linkFilters).filter(([, values]) => values.length > 0),
+    );
+    if (Object.keys(filters).length) params.set('filters', JSON.stringify(filters));
+    if (linkSort !== 'new') params.set('sort', linkSort);
+    const query = params.toString();
+    return `/catalog/${linkCategory.slug}${query ? `?${query}` : ''}`;
+  }
+
+  function addCatalogButton(): void {
+    const href = catalogHref();
+    if (!href || buttons.length >= 2) return;
+    buttons = [...buttons, { label: 'Смотреть товары', href, style: 'primary' }];
   }
 
   async function handleFile(event: Event): Promise<void> {
@@ -196,6 +242,57 @@
           </div>
         {/each}
       {/if}
+
+      <div class="catalog-link">
+        <span class="section-title">Ссылка на каталог с фильтрами</span>
+        <p class="hint">Выберите категорию и фильтры — кнопка откроет уже отфильтрованный каталог.</p>
+        <div class="grid">
+          <Select
+            label="Категория"
+            value={linkCategoryId}
+            options={[{ value: '', label: 'Не выбрана' }, ...categories.map((item) => ({ value: item.id, label: item.name }))]}
+            onchange={(value) => {
+              linkCategoryId = value;
+              linkFilters = {};
+            }}
+          />
+          <Select
+            label="Сортировка"
+            bind:value={linkSort}
+            options={[
+              { value: 'new', label: 'По новинкам' },
+              { value: 'popular', label: 'По популярности' },
+              { value: 'price_asc', label: 'Сначала дешёвые' },
+              { value: 'price_desc', label: 'Сначала дорогие' },
+            ]}
+          />
+        </div>
+        {#if linkAttributes.length}
+          <div class="catalog-link__filters">
+            {#each linkAttributes as attribute (attribute.key)}
+              <div class="catalog-link__group">
+                <span class="catalog-link__label">{attribute.label}</span>
+                {#each attribute.values as value (value)}
+                  <label class="catalog-link__check">
+                    <input
+                      type="checkbox"
+                      checked={(linkFilters[attribute.key] ?? []).includes(value)}
+                      onchange={() => toggleLinkFilter(attribute.key, value)}
+                    />
+                    {value}
+                  </label>
+                {/each}
+              </div>
+            {/each}
+          </div>
+        {/if}
+        {#if catalogHref()}
+          <code class="catalog-link__preview">{catalogHref()}</code>
+        {/if}
+        <Button variant="ghost" size="sm" disabled={!catalogHref() || buttons.length >= 2} onclick={addCatalogButton}>
+          Добавить кнопку с фильтрами
+        </Button>
+      </div>
     </section>
 
     <div class="footer-fields">

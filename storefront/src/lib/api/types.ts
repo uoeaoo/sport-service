@@ -217,3 +217,25 @@ export interface AccountProfile {
   legalAddress: string | null;
   company: Record<string, string> | null;
 }
+
+export interface ArticleProductRef {
+  id: string
+  name: string
+  slug: string
+  price: number
+  image: string | null
+}
+
+export interface Article {
+  id: string
+  title: string
+  slug: string
+  content: string
+  shortDescription: string | null
+  coverUrl: string | null
+  previewImageUrl: string | null
+  isPublished: boolean
+  recommendedProducts: ArticleProductRef[]
+  createdAt?: string
+  updatedAt?: string
+}

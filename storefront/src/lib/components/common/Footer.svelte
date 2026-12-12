@@ -92,6 +92,7 @@
         <h3 class="footer__title">Покупателям</h3>
         <ul>
           <li><a href="/promotions">Акции</a></li>
+          <li><a href="/blog">Блог</a></li>
           <li><a href="/delivery">Доставка и оплата</a></li>
           <li><a href="/about">О магазине</a></li>
           <li><a href="/contacts">Контакты</a></li>

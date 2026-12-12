@@ -25,6 +25,7 @@ export interface ArticleResponse {
   content: string;
   shortDescription: string | null;
   coverUrl: string | null;
+  previewImageUrl: string | null;
   isPublished: boolean;
   recommendedProducts: {
     id: string;
@@ -53,6 +54,7 @@ function toArticleResponse(doc: ArticleDocument): ArticleResponse {
     content: doc.content,
     shortDescription: doc.shortDescription ?? null,
     coverUrl: doc.coverUrl ?? null,
+    previewImageUrl: doc.previewImageUrl ?? null,
     isPublished: doc.isPublished,
     recommendedProducts: recommended
       .filter((item) => item && item._id && item.name)
@@ -130,6 +132,7 @@ export class ArticlesService {
       content: dto.content,
       shortDescription: dto.shortDescription ?? null,
       coverUrl: dto.coverUrl ?? null,
+      previewImageUrl: dto.previewImageUrl ?? null,
       isPublished: dto.isPublished ?? true,
       recommendedProducts: (dto.recommendedProductIds ?? []).map(
         (id) => new Types.ObjectId(id),
@@ -163,6 +166,8 @@ export class ArticlesService {
     if (dto.shortDescription !== undefined)
       doc.shortDescription = dto.shortDescription;
     if (dto.coverUrl !== undefined) doc.coverUrl = dto.coverUrl;
+    if (dto.previewImageUrl !== undefined)
+      doc.previewImageUrl = dto.previewImageUrl;
     if (dto.isPublished !== undefined) doc.isPublished = dto.isPublished;
     if (dto.recommendedProductIds !== undefined) {
       doc.recommendedProducts = dto.recommendedProductIds.map(

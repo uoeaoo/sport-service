@@ -46,6 +46,14 @@ export class CreateArticleDto {
   })
   coverUrl?: string;
 
+  @ApiPropertyOptional({ description: 'Превью для карточки блога' })
+  @IsOptional()
+  @IsString()
+  @Matches(IMAGE_PATTERN, {
+    message: 'Превью должно быть URL или путём /uploads/...',
+  })
+  previewImageUrl?: string;
+
   @ApiPropertyOptional({ default: true })
   @IsOptional()
   @IsBoolean()

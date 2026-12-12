@@ -62,7 +62,7 @@
 
       <div class="layout">
         <div class="info">
-          <h2>Адрес магазина и сервисного центра:</h2>
+          <h2>Адрес магазина:</h2>
           {#each active?.pickupPoints ?? [] as point (point.address)}
             <div class="address">
               <a class="address__name" href={mapSrc} target="_blank" rel="noopener noreferrer">

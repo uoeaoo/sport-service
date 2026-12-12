@@ -45,8 +45,6 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
   }
 
   .marquee__row {

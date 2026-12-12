@@ -3,6 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { fileURLToPath, URL } from 'node:url'
 
 const projectRoot = fileURLToPath(new URL('.', import.meta.url))
+const proxyTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:3000'
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, projectRoot, '')
@@ -37,8 +38,8 @@ export default defineConfig(({ command, mode }) => {
       port: 5173,
       proxy: {
         // API и загруженные файлы проксируем на NestJS в dev-режиме.
-        '/api': { target: 'http://localhost:3000', changeOrigin: true },
-        '/uploads': { target: 'http://localhost:3000', changeOrigin: true },
+        '/api': { target: proxyTarget, changeOrigin: true },
+        '/uploads': { target: proxyTarget, changeOrigin: true },
       },
     },
   }

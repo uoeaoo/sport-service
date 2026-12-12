@@ -260,12 +260,14 @@
 </div>
 
 {#if formOpen}
-  <ProductForm
-    product={editing}
-    {categories}
-    onSaved={handleSaved}
-    onCancel={() => (formOpen = false)}
-  />
+  {#key editing?.id ?? 'new'}
+    <ProductForm
+      product={editing}
+      {categories}
+      onSaved={handleSaved}
+      onCancel={() => (formOpen = false)}
+    />
+  {/key}
 {/if}
 
 {#if deleting}

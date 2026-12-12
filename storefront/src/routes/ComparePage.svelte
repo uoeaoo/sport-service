@@ -72,6 +72,9 @@
       if (token !== requestToken) return;
       products = items;
       categories = categoryList;
+      if (items.length < ids.length) {
+        compareActions.prune(items.map((item) => item.id));
+      }
     } catch (cause) {
       if (token !== requestToken) return;
       error = cause instanceof Error ? cause.message : 'Не удалось загрузить сравнение';
@@ -107,7 +110,10 @@
     {:else if ids.length === 0}
       <div class="empty">
         <p>В сравнении пока нет товаров.</p>
-        <a class="button" href="/catalog">Перейти в каталог</a>
+        <div class="empty__actions">
+          <a class="button" href="/catalog">Перейти в каталог</a>
+          <button class="clear" type="button" onclick={() => compareActions.clear()}>Очистить сравнение</button>
+        </div>
       </div>
     {:else if products.length > 0}
       <div class="controls">
@@ -183,6 +189,7 @@
   .head__name:hover { color: $color-primary; }
   .head__price { font-weight: 600; }
   .empty { display: flex; flex-direction: column; align-items: center; gap: $space-md; padding: $space-2xl; color: $color-muted; }
+  .empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .button { @include button-reset; display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: $radius-sm; background: $color-primary; color: #fff; font-size: 14px; }
   .skeleton { display: flex; flex-direction: column; gap: $space-md; margin-top: $space-lg; }
   .error { padding: $space-xl; color: $color-red; text-align: center; }

@@ -7,6 +7,7 @@
   import { cart, cartActions } from '../lib/stores/cart.store';
   import { compare, compareActions } from '../lib/stores/compare.store';
   import { favorites, favoritesActions } from '../lib/stores/favorites.store';
+  import { notify } from '../lib/stores/toast.store';
   import type { CategoryNode, Product } from '../lib/api/types';
 
   interface Props { slug: string }
@@ -224,7 +225,12 @@
 
   function toggleCompare(): void {
     if (!product?.categoryId) return;
-    compareActions.toggle({ id: product.id, categoryId: product.categoryId, name: product.name });
+    const result = compareActions.toggle({ id: product.id, categoryId: product.categoryId, name: product.name });
+    if (result === 'added') notify('Товар добавлен в сравнение');
+    if (result === 'category') {
+      notify('Сравнивать можно товары одной категории. Сравнение начато с этого товара.');
+    }
+    if (result === 'limit') notify('В сравнении уже 3 товара — больше нельзя');
   }
 </script>
 
@@ -464,8 +470,8 @@
             </p>
           {:else}
             <p class="tabs__text">
-              Официальная гарантия производителя. Собственный сервисный центр в Санкт-Петербурге —
-              диагностика и ремонт по гарантии.
+              Официальная гарантия производителя. По гарантийным вопросам напишите нам —
+              поможем с обращением к производителю.
             </p>
           {/if}
         </div>
@@ -573,7 +579,7 @@
   .specs div { display: flex; justify-content: space-between; gap: $space-md; padding: 10px 0; border-bottom: 1px solid $color-border; font-size: 14px; }
   .specs dt { color: $color-muted; }
   .specs dd { margin: 0; font-weight: 500; }
-  .section { margin-top: $space-2xl; }
+  .section { margin-top: clamp(28px, 5vw, 48px); }
   .section__title { margin-bottom: $space-md; font-size: clamp(22px, 2.4vw, 32px); font-weight: 600; text-transform: uppercase; }
   .error { padding: $space-xl; color: $color-red; text-align: center; }
   @include below(900px) { .product { grid-template-columns: 1fr; } .about { grid-template-columns: 1fr; } }

@@ -196,11 +196,11 @@
   .promo { display: flex; gap: 6px; }
   .promo input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid $color-border; border-radius: 4px; background: #fff; font-size: 12px; }
   .promo button { @include button-reset; height: 36px; padding: 0 12px; border-radius: 4px; background: $color-primary; color: #fff; font-size: 11px; }
-  .recommended { margin-top: $space-2xl; }
+  .recommended { margin-top: clamp(28px, 5vw, 48px); }
   .recommended__title { margin-bottom: $space-md; font-size: clamp(22px, 2.4vw, 30px); font-weight: 600; text-transform: uppercase; }
   @include below(1000px) {
     .layout { grid-template-columns: 1fr; }
-    .summary { position: static; max-width: 420px; }
+    .summary { position: static; width: 100%; max-width: none; }
   }
   @include below(700px) {
     .head { display: none; }

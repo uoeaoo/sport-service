@@ -200,7 +200,7 @@
   .recommended__title { margin-bottom: $space-md; font-size: clamp(22px, 2.4vw, 30px); font-weight: 600; text-transform: uppercase; }
   @include below(1000px) {
     .layout { grid-template-columns: 1fr; }
-    .summary { position: static; max-width: 420px; }
+    .summary { position: static; width: 100%; max-width: none; }
   }
   @include below(700px) {
     .head { display: none; }

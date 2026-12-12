@@ -152,8 +152,8 @@ ul {
   opacity: 0;
   transform: translate3d(0, 16px, 0);
   transition:
-    opacity 1.4s ease var(--reveal-delay, 0ms),
-    transform 1.9s cubic-bezier(0.25, 0.1, 0.25, 1) var(--reveal-delay, 0ms);
+    opacity 1.05s ease var(--reveal-delay, 0ms),
+    transform 1.5s cubic-bezier(0.25, 0.1, 0.25, 1) var(--reveal-delay, 0ms);
 }
 
 .reveal:not(.is-revealed) {

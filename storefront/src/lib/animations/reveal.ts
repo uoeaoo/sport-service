@@ -30,7 +30,7 @@ function reveal(element: Element): void {
     ? [...parent.children].filter((child) => child.classList.contains('reveal'))
     : [];
   const index = Math.min(Math.max(siblings.indexOf(element), 0), 7);
-  (element as HTMLElement).style.setProperty('--reveal-delay', `${index * 110}ms`);
+  (element as HTMLElement).style.setProperty('--reveal-delay', `${index * 75}ms`);
   observer?.observe(element);
 }
 

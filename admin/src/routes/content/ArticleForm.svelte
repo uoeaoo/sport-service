@@ -24,6 +24,7 @@
   let title = $state(article?.title ?? '');
   let shortDescription = $state(article?.shortDescription ?? '');
   let coverUrl = $state(article?.coverUrl ?? '');
+  let previewImageUrl = $state(article?.previewImageUrl ?? '');
   let content = $state(article?.content ?? '');
   let isPublished = $state(article?.isPublished ?? true);
   let recommendedIds = $state<string[]>(article?.recommendedProducts.map((item) => item.id) ?? []);
@@ -33,6 +34,7 @@
   let error = $state<string | null>(null);
 
   let fileInput: HTMLInputElement | undefined = $state();
+  let previewInput: HTMLInputElement | undefined = $state();
 
   const productOptions = $derived(
     products
@@ -73,6 +75,23 @@
     }
   }
 
+  async function handlePreviewUpload(event: Event): Promise<void> {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    uploading = true;
+    error = null;
+    try {
+      previewImageUrl = await catalogService.uploadImage(file);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'Не удалось загрузить превью';
+    } finally {
+      uploading = false;
+      input.value = '';
+    }
+  }
+
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (!title.trim()) {
@@ -94,6 +113,7 @@
         content,
         shortDescription: shortDescription.trim() || undefined,
         coverUrl: coverUrl.trim() || undefined,
+        previewImageUrl: previewImageUrl.trim() || undefined,
         isPublished,
         recommendedProductIds: recommendedIds,
       };
@@ -134,6 +154,26 @@
       </div>
       {#if coverUrl}
         <Image src={coverUrl} alt="Обложка" height={120} width={200} radius="md" fit="cover" />
+      {/if}
+    </div>
+
+    <div class="cover">
+      <span class="cover__label">Превью для карточки блога</span>
+      <div class="cover__row">
+        <Input placeholder="Ссылка на изображение" bind:value={previewImageUrl} />
+        <Button variant="ghost" loading={uploading} onclick={() => previewInput?.click()}>
+          Загрузить
+        </Button>
+        <input
+          bind:this={previewInput}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+          hidden
+          onchange={handlePreviewUpload}
+        />
+      </div>
+      {#if previewImageUrl}
+        <Image src={previewImageUrl} alt="Превью" height={120} width={200} radius="md" fit="cover" />
       {/if}
     </div>
 

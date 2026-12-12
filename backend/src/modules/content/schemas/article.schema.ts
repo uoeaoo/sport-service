@@ -20,6 +20,9 @@ export class Article {
   @Prop({ type: String, default: null })
   coverUrl?: string | null;
 
+  @Prop({ type: String, default: null })
+  previewImageUrl?: string | null;
+
   @Prop({ type: Boolean, default: true, index: true })
   isPublished!: boolean;
 

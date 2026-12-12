@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import Skeleton from '../lib/components/base/Skeleton.svelte';
   import ProductGrid from '../lib/components/common/ProductGrid.svelte';
   import { catalogService } from '../lib/services/catalog.service';
@@ -59,6 +58,49 @@
     }
   }
 
+  function readQuery(): void {
+    const params = new URLSearchParams(location.search);
+    const nextSort = params.get('sort');
+    sort =
+      nextSort === 'popular' || nextSort === 'price_asc' || nextSort === 'price_desc'
+        ? nextSort
+        : 'new';
+    minPrice = params.get('minPrice') ?? '';
+    maxPrice = params.get('maxPrice') ?? '';
+    const rawFilters = params.get('filters');
+    selected = {};
+    if (rawFilters) {
+      try {
+        const parsed = JSON.parse(rawFilters) as Record<string, unknown>;
+        for (const attribute of filterable) {
+          const values = parsed[attribute.key];
+          if (Array.isArray(values)) {
+            const allowed = values
+              .filter((value): value is string => typeof value === 'string')
+              .filter((value) => attribute.values.includes(value));
+            if (allowed.length) selected[attribute.key] = allowed;
+          }
+        }
+      } catch {
+        // битый query-параметр просто игнорируем
+      }
+    }
+  }
+
+  function syncQuery(): void {
+    const params = new URLSearchParams();
+    const filters = Object.fromEntries(
+      Object.entries(selected).filter(([, values]) => values.length > 0),
+    );
+    if (Object.keys(filters).length) params.set('filters', JSON.stringify(filters));
+    if (minPrice !== '') params.set('minPrice', minPrice);
+    if (maxPrice !== '') params.set('maxPrice', maxPrice);
+    if (sort !== 'new') params.set('sort', sort);
+    if (page > 1) params.set('page', String(page));
+    const query = params.toString();
+    history.replaceState({}, '', `${location.pathname}${query ? `?${query}` : ''}`);
+  }
+
   async function bootstrap(): Promise<void> {
     loading = true;
     error = null;
@@ -70,10 +112,10 @@
         return;
       }
       document.title = `${category.name} — Спорт Сервис`;
-      selected = {};
-      minPrice = '';
-      maxPrice = '';
-      page = 1;
+      readQuery();
+      const params = new URLSearchParams(location.search);
+      const initialPage = Number(params.get('page'));
+      page = Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1;
       await loadProducts();
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Не удалось загрузить категорию';
@@ -82,7 +124,13 @@
     }
   }
 
-  onMount(bootstrap);
+  let loadedSlug = '';
+  $effect(() => {
+    if (loadedSlug !== slug) {
+      loadedSlug = slug;
+      void bootstrap();
+    }
+  });
 
   function toggleValue(key: string, value: string): void {
     const values = selected[key] ?? [];
@@ -90,6 +138,7 @@
       ? values.filter((item) => item !== value)
       : [...values, value];
     page = 1;
+    syncQuery();
     void loadProducts();
   }
 
@@ -98,12 +147,14 @@
     minPrice = '';
     maxPrice = '';
     page = 1;
+    syncQuery();
     void loadProducts();
   }
 
   function goPage(next: number): void {
     if (next < 1 || next > pages || next === page) return;
     page = next;
+    syncQuery();
     void loadProducts();
   }
 </script>
@@ -145,7 +196,7 @@
               <span>—</span>
               <input type="number" min="0" placeholder="До" bind:value={maxPrice} aria-label="Цена до" />
             </div>
-            <button class="filters__apply" type="button" onclick={() => { page = 1; void loadProducts(); }}>Применить</button>
+            <button class="filters__apply" type="button" onclick={() => { page = 1; syncQuery(); void loadProducts(); }}>Применить</button>
           </section>
 
           {#each filterable as attribute (attribute.key)}
@@ -176,7 +227,7 @@
             <span class="results__total">{total} товаров</span>
             <label class="results__sort">
               <span>Сортировать:</span>
-              <select value={sort} onchange={(event) => { sort = event.currentTarget.value as typeof sort; page = 1; void loadProducts(); }}>
+              <select value={sort} onchange={(event) => { sort = event.currentTarget.value as typeof sort; page = 1; syncQuery(); void loadProducts(); }}>
                 <option value="new">По новинкам</option>
                 <option value="popular">По популярности</option>
                 <option value="price_asc">Сначала дешёвые</option>

@@ -10,6 +10,8 @@
   import AboutPage from './routes/AboutPage.svelte';
   import DeliveryPage from './routes/DeliveryPage.svelte';
   import PromotionsPage from './routes/PromotionsPage.svelte';
+  import BlogPage from './routes/BlogPage.svelte';
+  import ArticlePage from './routes/ArticlePage.svelte';
   import ContactsPage from './routes/ContactsPage.svelte';
   import CartPage from './routes/CartPage.svelte';
   import LoginPage from './routes/LoginPage.svelte';
@@ -72,6 +74,13 @@
     if (path === '/about') return { component: AboutPage, props: {} };
     if (path === '/delivery') return { component: DeliveryPage, props: {} };
     if (path === '/promotions') return { component: PromotionsPage, props: {} };
+    if (path === '/blog') return { component: BlogPage, props: {} };
+    if (path.startsWith('/blog/')) {
+      return {
+        component: ArticlePage,
+        props: { slug: decodeURIComponent(path.replace('/blog/', '')) },
+      };
+    }
     if (path === '/contacts') return { component: ContactsPage, props: {} };
     if (path === '/login') return { component: LoginPage, props: {} };
     if (path === '/checkout') return { component: CheckoutPage, props: {} };

@@ -68,6 +68,7 @@
   .carousel__item {
     display: flex;
     flex: 0 0 clamp(240px, 22vw, 320px);
+    min-width: 0;
     scroll-snap-align: start;
   }
 
@@ -106,7 +107,24 @@
     }
 
     .carousel__item {
-      flex-basis: 74%;
+      flex-basis: clamp(220px, 78vw, 300px);
+    }
+
+    .carousel__track {
+      gap: 12px;
+      scroll-padding-inline: 0;
+    }
+  }
+
+  @include below(480px) {
+    .carousel__item {
+      flex-basis: clamp(220px, 82vw, 280px);
+    }
+  }
+
+  @include below(360px) {
+    .carousel__item {
+      flex-basis: 86vw;
     }
   }
 </style>

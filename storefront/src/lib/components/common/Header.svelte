@@ -770,4 +770,14 @@
       font-size: 18px;
     }
   }
+
+  @include below(380px) {
+    .header__action:not(.header__action--cart) {
+      display: none;
+    }
+
+    .header__actions {
+      gap: 0;
+    }
+  }
 </style>

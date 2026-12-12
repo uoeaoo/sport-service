@@ -85,6 +85,14 @@ export class CodesService {
     code: string,
   ): Promise<void> {
     const normalized = email.trim().toLowerCase();
+    // Локальная разработка без SMTP: фиксированный код из AUTH_TEST_CODE.
+    if (
+      !this.config.isProduction &&
+      this.config.authTestCode &&
+      code.trim() === this.config.authTestCode
+    ) {
+      return;
+    }
     const record = await this.codeModel
       .findOne({ email: normalized, purpose, consumedAt: null })
       .sort({ createdAt: -1 })

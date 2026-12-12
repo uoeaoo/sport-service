@@ -132,6 +132,22 @@ export interface DeliveryRegion {
   pickupPoints: PickupPoint[];
 }
 
+export interface LegalDocumentListItem {
+  id: string;
+  title: string;
+  slug: string;
+  isVisible: boolean;
+  sortOrder: number;
+  version: number;
+  isConsentDocument: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface LegalDocument extends LegalDocumentListItem {
+  content: string;
+}
+
 export interface Promotion {
   id: string;
   name: string;
@@ -142,4 +158,62 @@ export interface Promotion {
   status: string;
   imageUrl: string | null;
   targets: Array<{ type: string; refId: string }>;
+}
+
+export interface DeliveryMethodOption {
+  id: string;
+  name: string;
+  isPickup: boolean;
+  price: number;
+}
+
+export interface PaymentMethodOption {
+  id: string;
+  name: string;
+  requiresRequisites: boolean;
+}
+
+export interface OrderItemResponse {
+  productId: string | null;
+  name: string;
+  price: number;
+  quantity: number;
+  total: number;
+  variant: Array<{ label: string; value: string }>;
+}
+
+export interface OrderResponse {
+  id: string;
+  number: string;
+  status: string;
+  paymentStatus: string;
+  items: OrderItemResponse[];
+  subtotal: number;
+  discount: number;
+  deliveryCost: number;
+  total: number;
+  deliveryIsPickup: boolean;
+  deliveryAddress: string | null;
+  deliveryMethodName: string | null;
+  paymentMethodName: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  requisites: Record<string, string> | null;
+  statusHistory: Array<{ status: string; changedAt: string }>;
+  paymentStatusHistory: Array<{ status: string; changedAt: string }>;
+  paidAt: string | null;
+  createdAt?: string;
+}
+
+export interface AccountProfile {
+  id: string;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  middleName: string | null;
+  phone: string | null;
+  deliveryAddress: string | null;
+  legalAddress: string | null;
+  company: Record<string, string> | null;
 }

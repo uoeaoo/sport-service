@@ -1,7 +1,8 @@
 <script lang="ts">
   import Images from '../images/Images.svelte';
   import Badge from '../base/Badge.svelte';
-  import { cartActions } from '../../stores/cart.store';
+  import { cart, cartActions } from '../../stores/cart.store';
+  import { navigate } from '../../router/router';
   import { compare, compareActions } from '../../stores/compare.store';
   import type { Product } from '../../api/types';
 
@@ -51,14 +52,45 @@
     });
   }
 
+  const productLines = $derived(
+    $cart.items.filter(
+      (item) => (item.productId ?? item.id.split('::')[0]) === product.id,
+    ),
+  );
+  const quantity = $derived(
+    productLines.reduce((sum, item) => sum + item.quantity, 0),
+  );
+
   function addToCart(): void {
+    const existing = productLines.at(-1);
+    if (existing) {
+      cartActions.increment(existing.id);
+      return;
+    }
+    // У товара есть обязательные параметры — сначала даём выбрать их.
+    if ((product.variantAttributes?.length ?? 0) > 0) {
+      navigate(`/product/${product.slug}`);
+      return;
+    }
     cartActions.add({
       id: product.id,
+      productId: product.id,
       slug: product.slug,
       name: product.name,
       price: product.finalPrice,
       image,
     });
+  }
+
+  function decrement(): void {
+    const line = productLines.at(-1);
+    if (line) cartActions.decrement(line.id);
+  }
+
+  function increment(): void {
+    const line = productLines.at(-1);
+    if (line) cartActions.increment(line.id);
+    else addToCart();
   }
 </script>
 
@@ -115,7 +147,13 @@
       </button>
     </div>
 
-    {#if available}
+    {#if quantity > 0}
+      <div class="card__quantity">
+        <button type="button" aria-label="Уменьшить количество" onclick={decrement}>−</button>
+        <span>{quantity}</span>
+        <button type="button" aria-label="Увеличить количество" onclick={increment}>+</button>
+      </div>
+    {:else if available}
       <button class="card__cta" type="button" onclick={addToCart}>В корзину</button>
     {:else}
       <button class="card__cta card__cta--preorder" type="button">Оформить предзаказ</button>
@@ -268,6 +306,37 @@
       border-color: $color-primary;
       color: $color-primary;
     }
+  }
+
+  .card__quantity {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    overflow: hidden;
+    border: 1px solid $color-primary;
+    border-radius: $radius-sm;
+  }
+
+  .card__quantity button {
+    @include button-reset;
+    @include flex-center;
+    width: 40px;
+    height: 100%;
+    color: $color-primary;
+    font-size: 18px;
+  }
+
+  .card__quantity button:hover {
+    background: $color-primary-soft;
+  }
+
+  .card__quantity span {
+    min-width: 32px;
+    flex: 1;
+    color: $color-text;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
   }
 
   .card__cta {

@@ -19,6 +19,8 @@ import { LegalModule } from './modules/legal/legal.module';
 import { LoyaltyModule } from './modules/loyalty/loyalty.module';
 import { SiteModule } from './modules/site/site.module';
 import { DeliveryModule } from './modules/delivery/delivery.module';
+import { AccountModule } from './modules/account/account.module';
+import { RequestsModule } from './modules/requests/requests.module';
 import { HealthModule } from './modules/health/health.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
@@ -56,6 +58,8 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
     LoyaltyModule,
     SiteModule,
     DeliveryModule,
+    AccountModule,
+    RequestsModule,
     HealthModule,
   ],
   providers: [

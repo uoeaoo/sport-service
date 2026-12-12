@@ -79,7 +79,9 @@
   );
   const cartItemId = $derived(
     product
-      ? `${product.id}::${variantSelection.map((item) => `${item.label}=${item.value}`).join('|')}`
+      ? variantSelection.length > 0
+        ? `${product.id}::${variantSelection.map((item) => `${item.label}=${item.value}`).join('|')}`
+        : product.id
       : '',
   );
   const currentQuantity = $derived(
@@ -119,7 +121,10 @@
     return rows;
   });
 
+  let loadToken = 0;
+
   async function load(): Promise<void> {
+    const token = ++loadToken;
     loading = true;
     error = null;
     try {
@@ -127,8 +132,11 @@
         catalogService.product(slug),
         catalogService.categories(),
       ]);
+      if (token !== loadToken) return;
       product = productData;
       categories = categoryList;
+      activeImage = 0;
+      activeTab = 'about';
       selected = Object.fromEntries(
         productData.variantAttributes.map((variant) => [variant.key, variant.values[0] ?? '']),
       );
@@ -146,17 +154,24 @@
         catalogService.similar(productData.slug).catch(() => []),
         catalogService.products({ limit: 8, sort: 'popular' }).catch(() => ({ items: [] })),
       ]);
-      similar = similarProducts;
-      popular = popularProducts.items;
+      if (token !== loadToken) return;
+      similar = similarProducts.filter((item) => item.id !== productData.id);
+      popular = popularProducts.items.filter((item) => item.id !== productData.id);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'Не удалось загрузить товар';
+      if (token === loadToken) {
+        error = cause instanceof Error ? cause.message : 'Не удалось загрузить товар';
+      }
     } finally {
-      loading = false;
+      if (token === loadToken) loading = false;
     }
   }
 
-  onMount(() => {
+  $effect(() => {
+    void slug;
     void load();
+  });
+
+  onMount(() => {
     const media = window.matchMedia('(max-width: 768px)');
     isMobile = media.matches;
     const onChange = (event: MediaQueryListEvent): void => {

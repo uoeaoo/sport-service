@@ -1,9 +1,10 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import { auth, authActions } from '../../stores/auth.store';
   import { ui } from '../../stores/ui.store';
   import { navigate, route } from '../../router/router';
   import Icon from '../base/Icon.svelte';
+  import { requestsUnread, refreshRequestsUnread } from '../../stores/requests.store';
 
   interface Props {
     title: string;
@@ -47,6 +48,7 @@
       label: 'Операции',
       items: [
         { path: '/orders', label: 'Заказы', icon: 'bag' },
+        { path: '/requests', label: 'Заявки', icon: 'help' },
         { path: '/customers', label: 'Клиенты', icon: 'users' },
         { path: '/users', label: 'Пользователи', icon: 'user' },
         { path: '/logs', label: 'Логи', icon: 'list', adminOnly: true },
@@ -63,6 +65,12 @@
       ],
     },
   ];
+
+  onMount(() => {
+    void refreshRequestsUnread();
+    const timer = window.setInterval(() => void refreshRequestsUnread(), 30_000);
+    return () => window.clearInterval(timer);
+  });
 
   const isAdmin = $derived($auth.user?.role === 'ADMIN');
   const roleLabel = $derived(isAdmin ? 'Администратор' : 'Сотрудник');
@@ -107,6 +115,9 @@
               <span class="nav__icon"><Icon name={item.icon} /></span>
               {#if !$ui.sidebarCollapsed}
                 <span class="nav__label">{item.label}</span>
+              {/if}
+              {#if item.path === '/requests' && $requestsUnread > 0}
+                <span class="nav__badge">{$requestsUnread}</span>
               {/if}
             </a>
           {/each}
@@ -236,6 +247,7 @@
     flex-shrink: 0;
   }
 
+  .nav__badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: $color-danger; color: #fff; font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; }
   .nav__label {
     @include truncate;
     font-size: 14px;

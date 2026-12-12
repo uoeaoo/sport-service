@@ -25,6 +25,46 @@ export type PaymentStatus =
   (typeof PAYMENT_STATUSES)[keyof typeof PAYMENT_STATUSES];
 
 @Schema({ _id: false })
+export class OrderVariant {
+  @Prop({ type: String, required: true })
+  label!: string;
+
+  @Prop({ type: String, required: true })
+  value!: string;
+}
+
+const OrderVariantSchema = SchemaFactory.createForClass(OrderVariant);
+
+@Schema({ _id: false })
+export class OrderRequisites {
+  @Prop({ type: String, default: '', trim: true })
+  companyName?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  inn?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  kpp?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  ogrn?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  legalAddress?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  bankName?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  bik?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  account?: string;
+}
+
+const OrderRequisitesSchema = SchemaFactory.createForClass(OrderRequisites);
+
+@Schema({ _id: false })
 export class OrderItem {
   @Prop({ type: Types.ObjectId, ref: 'Product', default: null })
   product!: Types.ObjectId | null;
@@ -41,6 +81,9 @@ export class OrderItem {
 
   @Prop({ type: Number, required: true, min: 0 })
   totalMinor!: number;
+
+  @Prop({ type: [OrderVariantSchema], default: [] })
+  variant!: OrderVariant[];
 }
 
 export const OrderItemSchema = SchemaFactory.createForClass(OrderItem);
@@ -67,6 +110,18 @@ export class Order {
 
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
   customer!: Types.ObjectId;
+
+  @Prop({ type: String, default: '', trim: true })
+  contactName?: string;
+
+  @Prop({ type: String, default: '', lowercase: true, trim: true })
+  contactEmail?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  contactPhone?: string;
+
+  @Prop({ type: Boolean, default: false })
+  isGuestOrder!: boolean;
 
   @Prop({ type: [OrderItemSchema], default: [] })
   items!: OrderItem[];
@@ -96,6 +151,15 @@ export class Order {
 
   @Prop({ type: String, default: null })
   deliveryAddress?: string | null;
+
+  @Prop({ type: String, default: '' })
+  deliveryMethodName?: string;
+
+  @Prop({ type: String, default: '' })
+  paymentMethodName?: string;
+
+  @Prop({ type: OrderRequisitesSchema, default: null })
+  requisites?: OrderRequisites | null;
 
   @Prop({ type: String, default: null, maxlength: 1000 })
   comment?: string | null;
@@ -130,6 +194,12 @@ export class Order {
 
   @Prop({ type: [OrderStatusChangeSchema], default: [] })
   statusHistory!: OrderStatusChange[];
+
+  @Prop({ type: [OrderStatusChangeSchema], default: [] })
+  paymentStatusHistory!: OrderStatusChange[];
+
+  @Prop({ type: Date, default: null })
+  paidAt?: Date | null;
 }
 
 export const OrderSchema = SchemaFactory.createForClass(Order);

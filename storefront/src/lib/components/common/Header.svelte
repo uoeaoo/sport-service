@@ -5,6 +5,8 @@
   import { navigate } from '../../router/router';
   import { catalogService } from '../../services/catalog.service';
   import { cartCount } from '../../stores/cart.store';
+  import { auth } from '../../stores/auth.store';
+  import { requestsService } from '../../services/requests.service';
   import type { Product, SiteSettings } from '../../api/types';
 
   interface Props {
@@ -20,6 +22,13 @@
   let suggestedCategories = $state<Array<{ id: string; name: string; slug: string }>>([]);
   let suggestedProducts = $state<Product[]>([]);
   let searchTimer: number | undefined;
+  let callbackOpen = $state(false);
+  let callbackName = $state('');
+  let callbackPhone = $state('');
+  let callbackConsent = $state(false);
+  let callbackSending = $state(false);
+  let callbackError = $state<string | null>(null);
+  let callbackDone = $state(false);
 
   const navLinks = [
     { href: '/catalog', label: 'Каталог' },
@@ -94,6 +103,38 @@
     navigate(path);
   }
 
+  async function submitCallback(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    callbackError = null;
+    if (!callbackConsent) {
+      callbackError = 'Нужно согласие на обработку данных';
+      return;
+    }
+    callbackSending = true;
+    try {
+      await requestsService.create({
+        name: callbackName.trim() || 'Клиент',
+        phone: callbackPhone.trim(),
+        source: 'CALLBACK',
+        personalDataConsent: true,
+      });
+      callbackDone = true;
+    } catch (cause) {
+      callbackError = cause instanceof Error ? cause.message : 'Не удалось отправить заявку';
+    } finally {
+      callbackSending = false;
+    }
+  }
+
+  function closeCallback(): void {
+    callbackOpen = false;
+    callbackDone = false;
+    callbackError = null;
+    callbackName = '';
+    callbackPhone = '';
+    callbackConsent = false;
+  }
+
   function closeMenu(): void {
     menuOpen = false;
   }
@@ -126,7 +167,7 @@
       <nav class="header__top-links" aria-label="Сервисы">
         <a href="/catalog?service=1">Сервис</a>
         <a href="/catalog?type=cooperation">Сотрудничество</a>
-        <a href="/catalog?call=1">Заказать звонок</a>
+        <button class="header__top-link" type="button" onclick={() => (callbackOpen = true)}>Заказать звонок</button>
       </nav>
 
       <div class="header__top-right">
@@ -248,7 +289,7 @@
         <Images name="cart" size={20} />
         {#if $cartCount > 0}<span class="header__cart-count">{$cartCount}</span>{/if}
       </a>
-      <a class="header__action header__action--profile" href="/catalog?profile=1" aria-label="Профиль">
+      <a class="header__action header__action--profile" href={$auth.user ? '/account' : '/login'} aria-label="Личный кабинет">
         <Images name="user" size={20} />
       </a>
     </div>
@@ -263,6 +304,41 @@
   </nav>
 </header>
 
+{#if callbackOpen}
+  <Portal>
+    <div class="callback">
+      <div class="callback__dialog">
+        <button class="callback__close" type="button" aria-label="Закрыть" onclick={closeCallback}>×</button>
+        {#if callbackDone}
+          <h3>Заявка отправлена</h3>
+          <p>Менеджер свяжется с вами в рабочее время.</p>
+          <button class="callback__submit" type="button" onclick={closeCallback}>Хорошо</button>
+        {:else}
+          <h3>Заказать звонок</h3>
+          <p>Оставьте телефон — перезвоним и ответим на вопросы.</p>
+          <form onsubmit={submitCallback}>
+            <label>
+              <span>Имя</span>
+              <input bind:value={callbackName} autocomplete="name" />
+            </label>
+            <label>
+              <span>Телефон</span>
+              <input type="tel" bind:value={callbackPhone} autocomplete="tel" required />
+            </label>
+            <label class="callback__consent">
+              <input type="checkbox" bind:checked={callbackConsent} />
+              Согласен на обработку персональных данных
+            </label>
+            {#if callbackError}<p class="callback__error">{callbackError}</p>{/if}
+            <button class="callback__submit" type="submit" disabled={callbackSending}>
+              {callbackSending ? 'Отправляем…' : 'Жду звонка'}
+            </button>
+          </form>
+        {/if}
+      </div>
+    </div>
+  </Portal>
+{/if}
 {#if menuOpen}
   <Portal>
     <div class="mobile-menu" role="dialog" aria-modal="true" aria-label="Меню">
@@ -314,9 +390,10 @@
 
   .header__top-links {
     display: flex;
+    align-items: center;
     gap: $space-lg;
 
-    a {
+    a, .header__top-link {
       @include transition(color);
 
       &:hover {
@@ -324,6 +401,8 @@
       }
     }
   }
+
+  .header__top-link { @include button-reset; font-size: inherit; color: inherit; }
 
   .header__top-right {
     display: flex;
@@ -577,6 +656,20 @@
     }
   }
 
+  .callback { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgb(28 39 51 / 45%); }
+  .callback__dialog { position: relative; width: min(400px, 100%); padding: 24px; border-radius: 12px; background: #fff; box-shadow: 0 20px 60px rgb(28 39 51 / 20%); }
+  .callback__dialog h3 { margin-bottom: 6px; font-size: 20px; font-weight: 600; }
+  .callback__dialog p { margin-bottom: 14px; color: $color-muted; font-size: 13px; line-height: 1.5; }
+  .callback__dialog form { display: flex; flex-direction: column; gap: 10px; }
+  .callback__dialog label { display: flex; flex-direction: column; gap: 4px; color: $color-muted; font-size: 11px; }
+  .callback__dialog input:not([type='checkbox']) { height: 40px; padding: 0 12px; border: 1px solid $color-border; border-radius: 4px; font-size: 14px; }
+  .callback__consent { flex-direction: row !important; align-items: flex-start; gap: 6px !important; }
+  .callback__consent input { width: 14px; height: 14px; margin-top: 1px; }
+  .callback__submit { @include button-reset; height: 42px; margin-top: 4px; border-radius: 4px; background: $color-primary; color: #fff; font-size: 13px; }
+  .callback__submit:disabled { opacity: 0.6; }
+  .callback__close { position: absolute; top: 10px; right: 12px; border: 0; background: transparent; color: $color-muted; font-size: 22px; cursor: pointer; }
+  .callback__error { color: $color-red; font-size: 12px; }
+
   .mobile-menu {
     position: fixed;
     inset: 0;
@@ -630,6 +723,8 @@
       }
     }
   }
+
+  .header__top-link { @include button-reset; font-size: inherit; color: inherit; }
 
   .mobile-menu__phone {
     display: inline-flex;

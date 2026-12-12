@@ -48,6 +48,10 @@ export class AppConfigService {
     );
   }
 
+  get authTestCode(): string | undefined {
+    return this.config.get<string>('authTestCode');
+  }
+
   get jwtAccessSecret(): string {
     return this.config.get<string>('jwt.accessSecret') ?? '';
   }

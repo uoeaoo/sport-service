@@ -1,5 +1,11 @@
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1';
 
+let accessToken: string | null = null;
+
+export function setAccessToken(token: string | null): void {
+  accessToken = token;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -22,9 +28,13 @@ async function request<T>(
     }
   }
 
+  const headers: Record<string, string> = {};
+  if (options.body) headers['content-type'] = 'application/json';
+  if (accessToken) headers.authorization = `Bearer ${accessToken}`;
+
   const response = await fetch(url, {
     method: options.method ?? 'GET',
-    headers: options.body ? { 'content-type': 'application/json' } : undefined,
+    headers: Object.keys(headers).length ? headers : undefined,
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
 
@@ -47,4 +57,6 @@ async function request<T>(
 export const api = {
   get: <T>(path: string, query?: Record<string, unknown>) => request<T>(path, { query }),
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body }),
+  patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body }),
+  delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };

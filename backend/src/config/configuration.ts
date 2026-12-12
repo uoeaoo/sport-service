@@ -43,6 +43,8 @@ export interface AppConfiguration {
   uploadsPublicPrefix: string;
   passwordResetTtlMinutes: number;
   emailCodeTtlMinutes: number;
+  /** Только для локальной разработки: фиксированный код вместо письма. */
+  authTestCode?: string;
 }
 
 const int = (value: string | undefined, fallback: number): number => {
@@ -129,5 +131,6 @@ export default (): AppConfiguration => {
     uploadsPublicPrefix: process.env.UPLOADS_PUBLIC_PREFIX ?? '/uploads',
     passwordResetTtlMinutes: int(process.env.PASSWORD_RESET_TTL_MINUTES, 60),
     emailCodeTtlMinutes: int(process.env.EMAIL_CODE_TTL_MINUTES, 15),
+    authTestCode: process.env.AUTH_TEST_CODE?.trim() || undefined,
   };
 };

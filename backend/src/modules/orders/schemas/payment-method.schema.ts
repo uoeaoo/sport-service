@@ -13,6 +13,10 @@ export class PaymentMethod {
 
   @Prop({ type: Number, default: 0 })
   sortOrder!: number;
+
+  /** Для оплаты по реквизитам запрашиваем ИНН и данные компании. */
+  @Prop({ type: Boolean, default: false })
+  requiresRequisites!: boolean;
 }
 
 export const PaymentMethodSchema = SchemaFactory.createForClass(PaymentMethod);

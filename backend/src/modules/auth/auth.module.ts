@@ -36,6 +36,6 @@ import {
   ],
   controllers: [AuthController],
   providers: [AuthService, CodesService, TokenService, JwtStrategy],
-  exports: [AuthService, TokenService],
+  exports: [AuthService, TokenService, CodesService],
 })
 export class AuthModule {}

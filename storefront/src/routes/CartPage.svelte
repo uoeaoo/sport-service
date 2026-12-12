@@ -3,16 +3,15 @@
   import ProductCarousel from '../lib/components/common/ProductCarousel.svelte';
   import Images from '../lib/components/images/Images.svelte';
   import { cart, cartActions } from '../lib/stores/cart.store';
+  import { navigate } from '../lib/router/router';
   import { catalogService } from '../lib/services/catalog.service';
   import { formatPrice } from '../lib/utils/format';
   import type { Product } from '../lib/api/types';
 
   let recommended = $state<Product[]>([]);
   let loadingRecommended = $state(true);
-  let checkoutNotice = $state(false);
   let promoOpen = $state(false);
   let promo = $state('');
-  let consent = $state(false);
 
   const itemsTotal = $derived(
     $cart.items.reduce((sum, item) => sum + (item.oldPrice ?? item.price) * item.quantity, 0),
@@ -124,13 +123,9 @@
             <strong>{formatPrice(total)}</strong>
           </div>
 
-          <button class="summary__button" type="button" onclick={() => (checkoutNotice = true)}>
+          <button class="summary__button" type="button" onclick={() => navigate('/checkout')}>
             Оформить заказ
           </button>
-
-          {#if checkoutNotice}
-            <p class="summary__notice">Оформление заказа появится на следующем этапе.</p>
-          {/if}
 
           <button class="summary__promo" type="button" onclick={() => (promoOpen = !promoOpen)}>
             Применить промокод
@@ -141,11 +136,6 @@
               <button type="button">Применить</button>
             </div>
           {/if}
-
-          <label class="summary__consent">
-            <input type="checkbox" bind:checked={consent} />
-            Я согласен с условиями обработки персональных данных
-          </label>
         </aside>
       </div>
     {/if}
@@ -206,8 +196,6 @@
   .promo { display: flex; gap: 6px; }
   .promo input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid $color-border; border-radius: 4px; background: #fff; font-size: 12px; }
   .promo button { @include button-reset; height: 36px; padding: 0 12px; border-radius: 4px; background: $color-primary; color: #fff; font-size: 11px; }
-  .summary__consent { display: flex; align-items: flex-start; gap: 6px; color: $color-muted; font-size: 10px; line-height: 1.4; }
-  .summary__consent input { margin-top: 1px; accent-color: $color-primary; }
   .recommended { margin-top: $space-2xl; }
   .recommended__title { margin-bottom: $space-md; font-size: clamp(22px, 2.4vw, 30px); font-weight: 600; text-transform: uppercase; }
   @include below(1000px) {

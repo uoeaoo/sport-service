@@ -4,6 +4,35 @@ import { ROLES, type Role } from '../../../common/types/auth.types';
 
 export type UserDocument = HydratedDocument<User>;
 
+@Schema({ _id: false })
+export class CompanyInfo {
+  @Prop({ type: String, default: '', trim: true })
+  name?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  inn?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  kpp?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  ogrn?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  legalAddress?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  bankName?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  bik?: string;
+
+  @Prop({ type: String, default: '', trim: true })
+  account?: string;
+}
+
+const CompanyInfoSchema = SchemaFactory.createForClass(CompanyInfo);
+
 @Schema({ timestamps: true, collection: 'users' })
 export class User {
   @Prop({
@@ -88,6 +117,18 @@ export class User {
 
   @Prop({ type: Date, default: null })
   lastLoginAt?: Date | null;
+
+  @Prop({ type: String, default: null, trim: true })
+  legalAddress?: string | null;
+
+  @Prop({ type: CompanyInfoSchema, default: null })
+  company?: CompanyInfo | null;
+
+  @Prop({ type: Boolean, default: false })
+  isDeleted!: boolean;
+
+  @Prop({ type: Date, default: null })
+  deletedAt?: Date | null;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

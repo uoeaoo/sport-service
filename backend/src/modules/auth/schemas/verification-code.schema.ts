@@ -6,6 +6,8 @@ export type VerificationCodeDocument = HydratedDocument<VerificationCode>;
 export const CODE_PURPOSES = {
   REGISTER: 'REGISTER',
   LOGIN: 'LOGIN',
+  EMAIL_CHANGE: 'EMAIL_CHANGE',
+  ORDER_CLAIM: 'ORDER_CLAIM',
 } as const;
 
 export type CodePurpose = (typeof CODE_PURPOSES)[keyof typeof CODE_PURPOSES];

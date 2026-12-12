@@ -26,7 +26,9 @@
       await authActions.requestCode(email.trim());
       step = 'code';
     } catch (cause) {
+      // Код мог быть отправлен ранее — всё равно даём ввести его.
       error = cause instanceof Error ? cause.message : 'Не удалось отправить код';
+      step = 'code';
     } finally {
       sending = false;
     }

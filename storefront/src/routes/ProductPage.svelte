@@ -7,6 +7,7 @@
   import { cart, cartActions } from '../lib/stores/cart.store';
   import { compare, compareActions } from '../lib/stores/compare.store';
   import { favorites, favoritesActions } from '../lib/stores/favorites.store';
+  import { notify } from '../lib/stores/toast.store';
   import type { CategoryNode, Product } from '../lib/api/types';
 
   interface Props { slug: string }
@@ -224,7 +225,12 @@
 
   function toggleCompare(): void {
     if (!product?.categoryId) return;
-    compareActions.toggle({ id: product.id, categoryId: product.categoryId, name: product.name });
+    const result = compareActions.toggle({ id: product.id, categoryId: product.categoryId, name: product.name });
+    if (result === 'added') notify('Товар добавлен в сравнение');
+    if (result === 'category') {
+      notify('Сравнивать можно товары одной категории. Сравнение начато с этого товара.');
+    }
+    if (result === 'limit') notify('В сравнении уже 3 товара — больше нельзя');
   }
 </script>
 

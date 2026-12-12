@@ -18,6 +18,7 @@
   import LegalIndexPage from './routes/LegalIndexPage.svelte';
   import LegalPage from './routes/LegalPage.svelte';
   import { authActions } from './lib/stores/auth.store';
+  import Toast from './lib/components/common/Toast.svelte';
   import StubPage from './routes/StubPage.svelte';
   import { initRouter, route } from './lib/router/router';
   import { initReveal } from './lib/animations/reveal';
@@ -106,5 +107,6 @@
 <Header {settings} />
 
 <Page {...resolved.props} />
+<Toast />
 
 <Footer {settings} />

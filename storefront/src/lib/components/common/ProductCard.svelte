@@ -3,6 +3,7 @@
   import Badge from '../base/Badge.svelte';
   import { cart, cartActions } from '../../stores/cart.store';
   import { navigate } from '../../router/router';
+  import { notify } from '../../stores/toast.store';
   import { compare, compareActions } from '../../stores/compare.store';
   import type { Product } from '../../api/types';
 
@@ -45,11 +46,16 @@
 
   function toggleCompare(): void {
     if (!product.categoryId) return;
-    compareActions.toggle({
+    const result = compareActions.toggle({
       id: product.id,
       categoryId: product.categoryId,
       name: product.name,
     });
+    if (result === 'added') notify('Товар добавлен в сравнение');
+    if (result === 'category') {
+      notify('Сравнивать можно товары одной категории. Сравнение начато с этого товара.');
+    }
+    if (result === 'limit') notify('В сравнении уже 3 товара — больше нельзя');
   }
 
   const productLines = $derived(

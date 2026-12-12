@@ -72,6 +72,7 @@ export class ProductsService {
         { name: rx },
         { shortDescription: rx },
         { description: rx },
+        { sku: rx },
       ];
     }
 

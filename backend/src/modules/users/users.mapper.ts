@@ -1,4 +1,4 @@
-import type { UserDocument } from './schemas/user.schema';
+import type { CompanyInfo, UserDocument } from './schemas/user.schema';
 
 export interface UserResponse {
   id: string;
@@ -11,7 +11,7 @@ export interface UserResponse {
   phone: string | null;
   deliveryAddress: string | null;
   legalAddress?: string | null;
-  company?: Record<string, unknown> | null;
+  company?: CompanyInfo | null;
   isActive: boolean;
   isDeleted?: boolean;
   emailVerifiedAt: Date | null;
